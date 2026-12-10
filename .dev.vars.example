@@ -41,3 +41,5 @@ CF_TOKEN=your_api_token_with_zone_email_permissions
 # MAILGUN_API_KEY=
 # MAILGUN_REGION=
 # MAILGUN_WEBHOOK_URL=
+# MAILGUN_PROXY_URL=
+# MAILGUN_PROXY_TOKEN=

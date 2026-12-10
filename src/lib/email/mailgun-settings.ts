@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
-import { mailgunBaseUrl, readMailgunEnv, type MailgunConfig, type MailgunSettings } from "@/lib/email/mailgun";
+import { mailgunTarget, readMailgunEnv, readMailgunProxy, type MailgunConfig, type MailgunSettings } from "@/lib/email/mailgun";
 
 async function readStored(env: CloudflareEnv): Promise<MailgunSettings | null> {
 	const [row] = await getDb(env).select({ mailgunConfig: appSettings.mailgunConfig }).from(appSettings).where(eq(appSettings.id, "default")).limit(1);
@@ -14,7 +14,8 @@ async function readStored(env: CloudflareEnv): Promise<MailgunSettings | null> {
 
 /** The MAILGUN_* variables, falling back to the saved settings. */
 export async function getMailgunSettings(env: CloudflareEnv): Promise<MailgunSettings | null> {
-	return readMailgunEnv(env) ?? readStored(env);
+	const settings = readMailgunEnv(env) ?? await readStored(env);
+	return settings && { ...settings, proxy: readMailgunProxy(env) };
 }
 
 export async function requireMailgunSettings(env: CloudflareEnv): Promise<MailgunSettings> {
@@ -25,7 +26,7 @@ export async function requireMailgunSettings(env: CloudflareEnv): Promise<Mailgu
 
 export async function requireMailgunConfig(env: CloudflareEnv, hostname: string): Promise<MailgunConfig> {
 	const settings = await requireMailgunSettings(env);
-	return { apiKey: settings.apiKey, baseUrl: mailgunBaseUrl(settings.region), domain: hostname };
+	return { apiKey: settings.apiKey, ...mailgunTarget(settings.region, settings.proxy), domain: hostname };
 }
 
 /** What the screen may know: never the key itself. */

@@ -21,6 +21,8 @@ Pick **Mailgun** under sending for a domain, paste the account's private API key
 
 `MAILGUN_API_KEY`, `MAILGUN_REGION` (`eu` or `us`) and `MAILGUN_WEBHOOK_URL` can be set as secrets instead.
 
+If the Mailgun account has an IP allowlist, set `MAILGUN_PROXY_URL` and `MAILGUN_PROXY_TOKEN` to send through a forwarder on an allowed server, since Workers have no fixed address.
+
 ## Set up a provider
 
 1. Open **Admin → Domains** and expand the domain.

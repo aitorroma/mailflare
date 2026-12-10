@@ -11,7 +11,7 @@ const outDir = mkdtempSync(join(tmpdir(), "mailflare-mailgun-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 const outfile = join(outDir, "mailgun.mjs");
 await build({ entryPoints: [join(root, "src/lib/email/mailgun.ts")], outfile, bundle: true, platform: "node", format: "esm", logLevel: "silent", alias: { "@": join(root, "src") } });
-const { mailgunBaseUrl, readMailgunEnv, sendWithMailgun } = await import(pathToFileURL(outfile));
+const { mailgunBaseUrl, mailgunTarget, readMailgunProxy, readMailgunEnv, sendWithMailgun } = await import(pathToFileURL(outfile));
 const recordsFile = join(outDir, "records.mjs");
 await build({ entryPoints: [join(root, "src/lib/domains/mailgun-records.ts")], outfile: recordsFile, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
 const { mergeSpf, sendingDnsRecords, spfCovers } = await import(pathToFileURL(recordsFile));
@@ -52,6 +52,14 @@ test("only SPF and DKIM are published, never Mailgun's MX or tracking records", 
 		{ record_type: "MX", name: "example.com", value: "mxa.eu.mailgun.org" },
 	];
 	assert.deepEqual(sendingDnsRecords(records).map((record) => record.name), ["example.com", "pdk1._domainkey.example.com"]);
+});
+
+test("a proxy takes the region in its path and requires https and a token", () => {
+	const proxy = readMailgunProxy({ MAILGUN_PROXY_URL: "https://proxy.example.com/", MAILGUN_PROXY_TOKEN: "secret" });
+	assert.deepEqual(mailgunTarget("eu", proxy), { baseUrl: "https://proxy.example.com/eu", headers: { "X-Proxy-Token": "secret" } });
+	assert.equal(readMailgunProxy({}), undefined);
+	assert.throws(() => readMailgunProxy({ MAILGUN_PROXY_URL: "http://proxy.example.com", MAILGUN_PROXY_TOKEN: "s" }), /https/);
+	assert.throws(() => readMailgunProxy({ MAILGUN_PROXY_URL: "https://proxy.example.com" }), /TOKEN/);
 });
 
 test("a message is posted as a form with recipients, headers and files", async (t) => {

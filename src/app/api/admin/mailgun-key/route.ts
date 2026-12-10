@@ -3,7 +3,7 @@ import { getEnv } from "@/lib/cloudflare";
 import { requireSessionUser } from "@/lib/api/auth";
 import { isPrimaryAdmin } from "@/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { mailgunRequest } from "@/lib/email/mailgun";
+import { mailgunRequest, readMailgunProxy } from "@/lib/email/mailgun";
 import { clearMailgunSettings, getMailgunKeyStatus, getMailgunSettings, saveMailgunSettings } from "@/lib/email/mailgun-settings";
 
 const schema = z.object({
@@ -40,7 +40,7 @@ export async function PUT(request: Request) {
 	const saved = await getMailgunSettings(access.env);
 	const apiKey = parsed.data.apiKey || saved?.apiKey;
 	if (!apiKey) return Response.json({ error: "Enter a Mailgun API key" }, { status: 400 });
-	const check = await mailgunRequest({ apiKey, region: parsed.data.region }, "GET", "/v4/domains?limit=1").catch(() => null);
+	const check = await mailgunRequest({ apiKey, region: parsed.data.region, proxy: readMailgunProxy(access.env) }, "GET", "/v4/domains?limit=1").catch(() => null);
 	if (!check) return Response.json({ error: "Could not reach Mailgun to check the key" }, { status: 502 });
 	if (!check.ok) {
 		const reason = `Mailgun answered ${check.status}${check.data?.message ? `: ${check.data.message}` : ""} (${parsed.data.region.toUpperCase()} region).`;
