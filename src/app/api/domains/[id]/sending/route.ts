@@ -12,6 +12,7 @@ import { adoptCloudflareZone } from "@/lib/domains/adopt-zone";
 import { isManualZone } from "@/lib/domains/provision";
 import { clearProviderStates, readProviderState } from "@/lib/domains/provider-state";
 import { getPlatformMailer } from "@/lib/domains/platform";
+import { getMailgunStatus } from "@/lib/email/mailgun";
 import { findCloudflareSending, removeCloudflareSending } from "@/lib/domains/cloudflare-sending";
 import { getAwsConfig } from "@/lib/aws/config";
 import { getSesIdentity } from "@/lib/aws/ses";
@@ -23,7 +24,7 @@ import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-respon
 
 type Params = { params: Promise<{ id: string }> };
 
-const schema = z.object({ provider: z.enum(["none", "cloudflare", "resend", "ses"]), replaceMx: z.boolean().optional() });
+const schema = z.object({ provider: z.enum(["none", "cloudflare", "resend", "ses", "mailgun"]), replaceMx: z.boolean().optional() });
 
 /**
  * Chooses what sends mail for this domain. Receiving is unaffected, except that
@@ -85,7 +86,7 @@ export async function GET(request: Request, { params }: Params) {
 		readProviderState(env, domain, "ses-identity", () => sesSendingStatus(env, domain.hostname)),
 	]);
 	const resend = resendStatus === null ? null : resendStatus !== "not_registered";
-	return NextResponse.json({ cloudflare: !!cloudflare, resend, resendStatus, ses: ses === null ? null : ses.registered, sesVerified: ses?.verified ?? null }, { headers: { "Cache-Control": "no-store" } });
+	return NextResponse.json({ cloudflare: !!cloudflare, resend, resendStatus, ses: ses === null ? null : ses.registered, sesVerified: ses?.verified ?? null, mailgunStatus: getMailgunStatus(env, domain.hostname) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 async function sesSendingStatus(env: CloudflareEnv, hostname: string) {

@@ -1,11 +1,13 @@
 import type { AwsConfig } from "@/lib/aws/aws-types";
+import type { MailgunConfig } from "@/lib/email/mailgun";
 
-export type SendingProvider = "none" | "cloudflare" | "resend" | "ses";
+export type SendingProvider = "none" | "cloudflare" | "resend" | "ses" | "mailgun";
 
 export type OutboundProviderConfig =
 	| { provider: "cloudflare" }
 	| { provider: "resend"; apiKey: string }
-	| { provider: "ses"; config: AwsConfig };
+	| { provider: "ses"; config: AwsConfig }
+	| { provider: "mailgun"; config: MailgunConfig };
 
 export type OutboundProviderAttachment = {
 	filename: string;

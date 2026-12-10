@@ -15,6 +15,10 @@ Your mail data stays in your own database and file storage. DNS stays on Cloudfl
 - [Resend](provider-resend.md)
 - [Amazon SES](provider-ses.md)
 
+## Mailgun (sending only, this fork)
+
+Set the `MAILGUN_API_KEY` secret (`wrangler secret put MAILGUN_API_KEY`), and `MAILGUN_REGION=eu` for a domain in Mailgun's EU region. Set `MAILGUN_DOMAIN` only if the domain verified in Mailgun is not the sender's. Verify the domain and add its DNS records in Mailgun, then pick **Mailgun** under sending. Bounce and complaint events are not collected.
+
 ## Set up a provider
 
 1. Open **Admin → Domains** and expand the domain.
