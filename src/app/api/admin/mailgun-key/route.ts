@@ -42,7 +42,11 @@ export async function PUT(request: Request) {
 	if (!apiKey) return Response.json({ error: "Enter a Mailgun API key" }, { status: 400 });
 	const check = await mailgunRequest({ apiKey, region: parsed.data.region }, "GET", "/v4/domains?limit=1").catch(() => null);
 	if (!check) return Response.json({ error: "Could not reach Mailgun to check the key" }, { status: 502 });
-	if (!check.ok) return Response.json({ error: "Mailgun rejected this API key. Creating domains needs the account's private API key." }, { status: 400 });
+	if (!check.ok) {
+		const reason = `Mailgun answered ${check.status}${check.data?.message ? `: ${check.data.message}` : ""} (${parsed.data.region.toUpperCase()} region).`;
+		const hint = check.status === 401 || check.status === 403 ? " Check the region, use the account's private API key (not a domain sending key) and see whether the account restricts API access by IP." : "";
+		return Response.json({ error: reason + hint }, { status: 400 });
+	}
 	await saveMailgunSettings(access.env, { apiKey, region: parsed.data.region, webhookUrl: parsed.data.webhookUrl ?? saved?.webhookUrl });
 	return reply(access.env);
 }
