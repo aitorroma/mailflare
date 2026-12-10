@@ -17,7 +17,7 @@ Your mail data stays in your own database and file storage. DNS stays on Cloudfl
 
 ## Mailgun (sending only, this fork)
 
-Pick **Mailgun** under sending for a domain, paste the account's private API key and choose the region, then press **Set up**. Mailflare creates the domain in Mailgun, adds its SPF and DKIM records to the Cloudflare zone (merging into an existing SPF record) and asks Mailgun to verify. MX records are never touched. An optional webhook URL receives permanent delivery failures.
+Pick **Mailgun** under sending for a domain, paste the account's private API key and choose the region, then press **Set up**. Mailflare creates the domain in Mailgun, adds its SPF and DKIM records to the Cloudflare zone (merging into an existing SPF record, unless it already includes Mailgun) and asks Mailgun to verify. MX records are never touched. An optional webhook URL receives permanent delivery failures.
 
 `MAILGUN_API_KEY`, `MAILGUN_REGION` (`eu` or `us`) and `MAILGUN_WEBHOOK_URL` can be set as secrets instead.
 

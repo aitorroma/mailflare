@@ -25,3 +25,21 @@ export function mergeSpf(existing: string, required: string): string | null {
 	terms.splice(all === -1 ? terms.length : all, 0, ...missing);
 	return terms.join(" ");
 }
+
+/**
+ * Whether an SPF record already authorizes everything `required` includes, directly or through includes of
+ * records we can read (`lookup` returns the TXT values at a name, or none for a name outside the zone).
+ */
+export async function spfCovers(existing: string, required: string, lookup: (name: string) => Promise<string[]>, depth = 3): Promise<boolean> {
+	const missing = mergeSpf(existing, required);
+	if (missing === null) return true;
+	if (depth === 0) return false;
+	for (const term of unquoteTxt(existing).split(/\s+/)) {
+		const name = term.match(/^\+?(?:include:|redirect=)(.+)$/i)?.[1];
+		if (!name) continue;
+		for (const value of await lookup(name)) {
+			if (isSpf(value) && await spfCovers(value, required, lookup, depth - 1)) return true;
+		}
+	}
+	return false;
+}

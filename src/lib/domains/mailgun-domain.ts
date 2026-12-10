@@ -1,6 +1,6 @@
 import { createDnsRecord, listDnsRecords, updateDnsRecord } from "@/lib/cloudflare-dns";
 import { isManualZone } from "@/lib/domains/provision";
-import { isSpf, mergeSpf, sendingDnsRecords, unquoteTxt, type MailgunDnsRecord } from "@/lib/domains/mailgun-records";
+import { isSpf, mergeSpf, sendingDnsRecords, spfCovers, unquoteTxt, type MailgunDnsRecord } from "@/lib/domains/mailgun-records";
 import { mailgunRequest, type MailgunSettings } from "@/lib/email/mailgun";
 import { requireMailgunSettings } from "@/lib/email/mailgun-settings";
 import type { MailgunDomainView } from "@/lib/domains/mailgun-domain-types";
@@ -19,9 +19,16 @@ async function findDomain(settings: MailgunSettings, hostname: string): Promise<
 
 const normalize = (value: string) => unquoteTxt(value).replace(/\s+/g, "").toLowerCase().replace(/\.$/, "");
 
+/** TXT values at a name inside the zone; Cloudflare returns nothing for names that are not in it. */
+const zoneTxt = (env: CloudflareEnv, zoneId: string) => async (name: string) =>
+	(await listDnsRecords(env, zoneId, { type: "TXT", name })).map((item) => item.content ?? "");
+
 async function isPublished(env: CloudflareEnv, zoneId: string, record: MailgunDnsRecord): Promise<boolean> {
 	const existing = await listDnsRecords(env, zoneId, { type: record.record_type, name: record.name });
-	if (isSpf(record.value)) return existing.some((item) => isSpf(item.content ?? "") && mergeSpf(item.content ?? "", record.value) === null);
+	if (isSpf(record.value)) {
+		const spf = existing.find((item) => isSpf(item.content ?? ""));
+		return !!spf && spfCovers(spf.content ?? "", record.value, zoneTxt(env, zoneId));
+	}
 	return existing.some((item) => normalize(item.content ?? "") === normalize(record.value));
 }
 
@@ -31,6 +38,7 @@ async function publishRecord(env: CloudflareEnv, zoneId: string, record: Mailgun
 	if (isSpf(record.value)) {
 		const spf = existing.find((item) => isSpf(item.content ?? ""));
 		if (spf?.id) {
+			if (await spfCovers(spf.content ?? "", record.value, zoneTxt(env, zoneId))) return;
 			const merged = mergeSpf(spf.content ?? "", record.value);
 			if (merged) await updateDnsRecord(env, zoneId, spf.id, { content: spf.content?.startsWith('"') ? `"${merged}"` : merged });
 			return;

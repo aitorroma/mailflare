@@ -14,7 +14,7 @@ await build({ entryPoints: [join(root, "src/lib/email/mailgun.ts")], outfile, bu
 const { mailgunBaseUrl, readMailgunEnv, sendWithMailgun } = await import(pathToFileURL(outfile));
 const recordsFile = join(outDir, "records.mjs");
 await build({ entryPoints: [join(root, "src/lib/domains/mailgun-records.ts")], outfile: recordsFile, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
-const { mergeSpf, sendingDnsRecords } = await import(pathToFileURL(recordsFile));
+const { mergeSpf, sendingDnsRecords, spfCovers } = await import(pathToFileURL(recordsFile));
 
 function capture(t, response = Response.json({ id: "<sent@example.com>", message: "Queued" })) {
 	const calls = [];
@@ -34,6 +34,14 @@ test("Mailgun's include joins the existing SPF record instead of adding a second
 	assert.equal(mergeSpf('"v=spf1 include:_spf.example.com ~all"', required), "v=spf1 include:_spf.example.com include:mailgun.org ~all");
 	assert.equal(mergeSpf("v=spf1 mx", required), "v=spf1 mx include:mailgun.org");
 	assert.equal(mergeSpf("v=spf1 include:mailgun.org -all", required), null);
+});
+
+test("an include nested in another record counts as already published", async () => {
+	const zone = { "_spf.example.com": ["v=spf1 ip4:192.0.2.1 include:mailgun.org ~all"] };
+	const lookup = async (name) => zone[name] ?? [];
+	const required = "v=spf1 include:mailgun.org ~all";
+	assert.equal(await spfCovers("v=spf1 include:_spf.example.com ~all", required, lookup), true);
+	assert.equal(await spfCovers("v=spf1 include:_spf.other.test ~all", required, lookup), false);
 });
 
 test("only SPF and DKIM are published, never Mailgun's MX or tracking records", () => {
