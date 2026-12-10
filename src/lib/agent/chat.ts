@@ -26,6 +26,7 @@ import { mcpMessageNote, mcpSystemPrompt, mcpTools } from "./mcp/tools";
 import type { McpTemporaryServer } from "./mcp/types";
 import type { AgentChatFile, AgentToolContext } from "./types";
 import { normalizeTimeZone } from "@/lib/time/utils";
+import { CRM_PROMPT, CRM_TOOL_NAMES, crmToolDescriptions, crmToolSchemas, runCrmTool } from "@/lib/crm/tools";
 import { CALENDAR_TOOL_NAMES, calendarToolDescriptions, calendarToolSchemas, runCalendarTool } from "@/lib/calendar/tools";
 
 /** Room for a table of emails; ordinary replies stay short because the prompt asks for it. */
@@ -104,7 +105,11 @@ export async function createAgentChatStream(context: AgentToolContext, text: str
 		description: calendarToolDescriptions[name], inputSchema: calendarToolSchemas[name],
 		execute: async (input: unknown) => runCalendarTool(context, name, input),
 	}])) : {};
-	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...tools, ...calendarTools, get_current_email: currentEmailTool(context, openEmailId), ...templateTools(context), ...readTools(context), ...changeTools(context), ...docsTools(), propose_emails: emailBatchTool(context), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
+	const crmTools = Object.fromEntries(CRM_TOOL_NAMES.map((name) => [name, {
+		description: crmToolDescriptions[name], inputSchema: crmToolSchemas[name],
+		execute: async (input: unknown) => runCrmTool(context.env, context.user.id, name, input),
+	}]));
+	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + CRM_PROMPT + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...tools, ...calendarTools, ...crmTools, get_current_email: currentEmailTool(context, openEmailId), ...templateTools(context), ...readTools(context), ...changeTools(context), ...docsTools(), propose_emails: emailBatchTool(context), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
 	const encoder = new TextEncoder();
 	const id = conversation.id;
 	const stream = new ReadableStream<Uint8Array>({

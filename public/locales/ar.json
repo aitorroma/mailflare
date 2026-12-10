@@ -3568,5 +3568,9 @@
 	"crm.removeStage": "Remove stage",
 	"tasks.opportunity": "Opportunity",
 	"tasks.noOpportunity": "No opportunity",
-	"crm.lastActivity": "Last activity"
+	"crm.lastActivity": "Last activity",
+	"apiKeys.mcpCrmRead.label": "Read the CRM",
+	"apiKeys.mcpCrmRead.description": "Opportunities, their history and your tasks.",
+	"apiKeys.mcpCrmWrite.label": "Change the CRM",
+	"apiKeys.mcpCrmWrite.description": "Create and edit opportunities, notes and tasks. It cannot delete."
 }

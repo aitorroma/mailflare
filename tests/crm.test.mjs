@@ -10,12 +10,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-crm-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
-	entryPoints: { service: join(root, "src/lib/crm/service.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
+	entryPoints: { service: join(root, "src/lib/crm/service.ts"), tools: join(root, "src/lib/crm/tools.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
 	outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22",
 	tsconfig: join(root, "tsconfig.json"), external: ["better-sqlite3", "drizzle-orm", "drizzle-orm/*", "cloudflare:*", "nanoid"], logLevel: "silent",
 });
 const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
 const crm = await load("service");
+const tools = await load("tools");
 const { formatPersonName, contactLabel } = await load("names");
 const { SqliteDatabase } = await load("database");
 const { applyMigrations } = await load("migrate");
@@ -67,6 +68,19 @@ test("opportunities move through a pipeline, keep their history and stay with th
 	const theirs = await crm.getBoard(env, "you");
 	assert.deepEqual(theirs.opportunities, []);
 	assert.equal(await crm.updateOpportunity(env, "me", id, { stageId: theirs.stages[0].id }), false);
+
+	// The assistant's tools: euros in, no duplicates, stages by name, and only the user's own records.
+	const run = (user, name, input) => tools.runCrmTool(env, user, name, input);
+	const made = await run("me", "crm_create_opportunity", { title: "ToBeIT", company: "ToBeIT", stage: "propuesta", amountEur: 1200.5, contactEmails: ["Eva <eva@tobeit.example>", "nada"] });
+	assert.deepEqual([made.created, made.rejectedEmails], [true, ["nada"]]);
+	assert.equal((await run("me", "crm_create_opportunity", { title: "tobeit" })).created, false);
+	const [found] = (await run("me", "crm_search", { query: "eva@" })).opportunities;
+	assert.deepEqual([found.stage, found.amountEur, found.company], ["Propuesta", 1200.5, "ToBeIT"]);
+	await assert.rejects(run("you", "crm_update_opportunity", { opportunityId: made.opportunityId, title: "x" }));
+	await assert.rejects(run("me", "crm_update_opportunity", { opportunityId: made.opportunityId, stage: "Inventada" }));
+	await run("me", "crm_create_task", { title: "Enviar propuesta", opportunityId: made.opportunityId });
+	assert.deepEqual((await run("me", "crm_list_tasks", {})).tasks.map((task) => [task.title, task.opportunity]), [["Enviar propuesta", "ToBeIT"]]);
+	await crm.deleteOpportunity(env, "me", made.opportunityId);
 
 	// A stage that still holds opportunities cannot be removed.
 	const kept = first.stages.filter((stage) => stage.id !== won);

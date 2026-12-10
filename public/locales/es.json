@@ -3505,5 +3505,9 @@
 	"crm.removeStage": "Quitar etapa",
 	"tasks.opportunity": "Oportunidad",
 	"tasks.noOpportunity": "Sin oportunidad",
-	"crm.lastActivity": "Última actividad"
+	"crm.lastActivity": "Última actividad",
+	"apiKeys.mcpCrmRead.label": "Leer el CRM",
+	"apiKeys.mcpCrmRead.description": "Oportunidades, su historial y tus tareas.",
+	"apiKeys.mcpCrmWrite.label": "Modificar el CRM",
+	"apiKeys.mcpCrmWrite.description": "Crear y editar oportunidades, notas y tareas. No puede borrar."
 }

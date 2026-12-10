@@ -62,6 +62,7 @@ const mcpMocks = {
 	"@/lib/calendar/tools": `export const CALENDAR_TOOL_NAMES = []; export const calendarToolDescriptions = {}; export const calendarToolSchemas = {}; export const calendarToolScope = () => "mcp:calendar-read"; export const runCalendarTool = () => { throw new Error("not under test"); };`,
 	"./admin-tools": `export const registerAdminMcpTools = () => {};`,
 	"./meeting-tools": `export const registerMeetingMcpTools = () => {};`,
+	"./crm-tools": `export const registerCrmMcpTools = () => {};`,
 };
 await build({
 	stdin: {

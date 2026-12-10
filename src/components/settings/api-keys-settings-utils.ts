@@ -13,6 +13,8 @@ export const MCP_KEY_SCOPES: { value: McpKeyScope; labelKey: TranslationKey; des
 	{ value: "mcp:calendar-write", labelKey: "apiKeys.mcpCalendarWrite.label", descriptionKey: "apiKeys.mcpCalendarWrite.description" },
 	{ value: "mcp:meetings-read", labelKey: "apiKeys.mcpMeetingsRead.label", descriptionKey: "apiKeys.mcpMeetingsRead.description" },
 	{ value: "mcp:meetings-write", labelKey: "apiKeys.mcpMeetingsWrite.label", descriptionKey: "apiKeys.mcpMeetingsWrite.description" },
+	{ value: "mcp:crm-read", labelKey: "apiKeys.mcpCrmRead.label", descriptionKey: "apiKeys.mcpCrmRead.description" },
+	{ value: "mcp:crm-write", labelKey: "apiKeys.mcpCrmWrite.label", descriptionKey: "apiKeys.mcpCrmWrite.description" },
 ];
 
 export const STANDARD_KEY_SCOPES: { value: ApiKeyScope; labelKey: TranslationKey; descriptionKey: TranslationKey }[] = [
