@@ -103,6 +103,7 @@ test("unsolicited mail is marked promotional, not spam; a failing judge changes 
 	const result = await run(analyze, judging({ phishing: 0.1, unsolicited: 0.95 }).judge);
 	assert.equal(result.promotional, true);
 	assert.ok(!ids(result).includes("jev_phishing"));
+	assert.equal(result.signals.find((signal) => signal.id === "jev_opinion").reason, "Jev: phishing 10%, unsolicited 95% (filed as promotions)");
 	const failed = await run(analyze, async () => { throw new Error("down"); });
 	assert.equal(failed.score, (await run(analyze, undefined)).score);
 	assert.equal(decideCategory({ verdict: { kind: null }, unsolicited: true }), "promotions");

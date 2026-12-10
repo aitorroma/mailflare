@@ -1,4 +1,5 @@
 "use client";
+import { SpamScoreDetails } from "@/components/messages/spam-score-details";
 import { confirmDestructive } from "@/components/ui/confirm-dialog";
 
 import { authFetch } from "@/lib/auth/client";
@@ -362,16 +363,14 @@ function MessageDetailContent({ messageId }: { messageId: string }) {
       <ConversationNotes
         className={clsx("sm:pl-[var(--reader-indent,30px)] px-4 sm:pr-6")}
       />
-      {/* <div className="px-6">
-        <div className="mx-auto w-full max-w-[640px]">
-          <SpamScoreDetails
-            score={message.spamScore}
-            verdict={message.spamVerdict}
-            signals={message.spamSignals}
-            analysisError={message.spamAnalysisError}
-          />
-        </div>
-      </div> */}
+      <div className="sm:pl-[var(--reader-indent,30px)] px-4 sm:pr-6">
+        <SpamScoreDetails
+          score={message.spamScore}
+          verdict={message.spamVerdict}
+          signals={message.spamSignals}
+          analysisError={message.spamAnalysisError}
+        />
+      </div>
       <ConversationThread
         currentMessageId={message.id}
         position={latestMessagesFirst ? "after" : "before"}

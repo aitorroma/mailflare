@@ -131,6 +131,12 @@ export async function analyzeSpam(db: AppDatabase, input: SpamAnalysisInput): Pr
 				metadata: { probability: Number(opinion.phishing.toFixed(2)) },
 			});
 			promotional = opinion.unsolicited >= judge.almostCertain && opinion.phishing < judge.likely;
+			// Shown even when it changes nothing, to tell "asked and clean" from "not asked".
+			signals.push({
+				id: "jev_opinion",
+				score: 0,
+				reason: `Jev: phishing ${Math.round(opinion.phishing * 100)}%, unsolicited ${Math.round(opinion.unsolicited * 100)}%${promotional ? " (filed as promotions)" : ""}`,
+			});
 		}
 	}
 
@@ -145,5 +151,5 @@ export async function analyzeSpam(db: AppDatabase, input: SpamAnalysisInput): Pr
 		reason: rawScore > 100 ? "Score is capped at 100" : "Score cannot be lower than 0",
 	});
 	const verdict = score >= spamThreshold ? "spam" : score >= SPAM_THRESHOLDS.suspicious ? "suspicious" : "inbox";
-	return { score, verdict, signals: signals.filter((signal) => Math.abs(signal.score) >= 2 || signal.id === "score_boundary"), contentProbability: bayesian.probability, promotional, fingerprint };
+	return { score, verdict, signals: signals.filter((signal) => Math.abs(signal.score) >= 2 || signal.id === "score_boundary" || signal.id === "jev_opinion"), contentProbability: bayesian.probability, promotional, fingerprint };
 }

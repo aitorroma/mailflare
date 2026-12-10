@@ -17,7 +17,7 @@ export function SpamScoreDetails({ score, verdict, signals, analysisError }: Spa
 				<div className="mt-3 space-y-1.5 text-sm text-neutral-600">
 					<p className="font-medium text-neutral-800">{t("message.spam.why")}</p>
 					{parsedSignals.map((signal) => (
-						<p key={signal.id}><span className={signal.score > 0 ? "text-red-600" : "text-green-700"}>{signal.score > 0 ? "+" : ""}{signal.score}</span>{" "}{signal.reason}</p>
+						<p key={signal.id}><span className={signal.score > 0 ? "text-red-600" : signal.score < 0 ? "text-green-700" : "text-neutral-500"}>{signal.score > 0 ? "+" : ""}{signal.score}</span>{" "}{signal.reason}</p>
 					))}
 				</div>
 			) : (
