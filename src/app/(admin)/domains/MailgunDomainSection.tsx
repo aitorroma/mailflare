@@ -86,7 +86,7 @@ export default function MailgunDomainSection({ domainId, hostname, onStatus }: {
 							envName="MAILGUN_API_KEY"
 							value={apiKey}
 							savedText={key.configured ? "••••••••" : ""}
-							placeholder="key-..."
+							placeholder="••••••••"
 							secret
 							fromEnvironment={fromEnvironment}
 							editing={!!apiKey.trim()}
