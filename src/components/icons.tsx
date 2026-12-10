@@ -41,6 +41,7 @@ import {
 	CloudIcon,
 	CloudArrowUpIcon,
 	ColumnsIcon,
+	KanbanIcon,
 	CopyIcon,
 	CurrencyCircleDollarIcon,
 	DatabaseIcon,
@@ -214,6 +215,7 @@ export const Clock1 = createIcon(ClockIcon, "Clock1");
 export const Clock3 = createIcon(ClockAfternoonIcon, "Clock3");
 export const Cloud = createIcon(CloudIcon, "Cloud");
 export const Columns2 = createIcon(ColumnsIcon, "Columns2");
+export const Kanban = createIcon(KanbanIcon, "Kanban");
 export const Copy = createIcon(CopyIcon, "Copy");
 export const CornerDownLeft = createIcon(ArrowElbowDownLeftIcon, "CornerDownLeft");
 export const CornerDownRight = createIcon(ArrowElbowDownRightIcon, "CornerDownRight");
