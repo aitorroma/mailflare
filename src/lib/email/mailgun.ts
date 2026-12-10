@@ -2,33 +2,29 @@ import { getEmailAddress } from "@/lib/email/address";
 import type { OutboundProviderMessage } from "@/lib/email/outbound-provider-types";
 
 /**
- * Sending through Mailgun's HTTP API. Configured only with Worker secrets and variables, so the key is never
- * stored in the database:
- * - `MAILGUN_API_KEY` (secret).
- * - `MAILGUN_REGION`: "eu" for domains created in Mailgun's EU region; anything else means US.
- * - `MAILGUN_DOMAIN`: only when the domain verified in Mailgun differs from the sender's (a subdomain, say).
+ * Mailgun's HTTP API. The key comes from the `MAILGUN_API_KEY` secret or, failing that, from the settings saved
+ * on the Domains page. `MAILGUN_REGION` is "eu" or "us"; `MAILGUN_WEBHOOK_URL` is optional.
  */
+export type MailgunSettings = { apiKey: string; region: "eu" | "us"; webhookUrl?: string };
 export type MailgunConfig = { apiKey: string; baseUrl: string; domain: string };
 
-type MailgunEnv = { MAILGUN_API_KEY?: string; MAILGUN_REGION?: string; MAILGUN_DOMAIN?: string };
+export const mailgunBaseUrl = (region: MailgunSettings["region"]) => (region === "eu" ? "https://api.eu.mailgun.net" : "https://api.mailgun.net");
 
-export function getMailgunStatus(env: CloudflareEnv, hostname: string) {
-	const vars = env as unknown as MailgunEnv;
-	return {
-		configured: !!vars.MAILGUN_API_KEY?.trim(),
-		region: vars.MAILGUN_REGION?.trim().toLowerCase() === "eu" ? ("eu" as const) : ("us" as const),
-		domain: vars.MAILGUN_DOMAIN?.trim() || hostname,
-	};
+export function readMailgunEnv(env: CloudflareEnv): MailgunSettings | null {
+	const vars = env as unknown as Record<string, string | undefined>;
+	const apiKey = vars.MAILGUN_API_KEY?.trim();
+	if (!apiKey) return null;
+	return { apiKey, region: vars.MAILGUN_REGION?.trim().toLowerCase() === "eu" ? "eu" : "us", webhookUrl: vars.MAILGUN_WEBHOOK_URL?.trim() || undefined };
 }
 
-export function requireMailgunConfig(env: CloudflareEnv, hostname: string): MailgunConfig {
-	const status = getMailgunStatus(env, hostname);
-	if (!status.configured) throw new Error("Mailgun is selected but the MAILGUN_API_KEY secret is not set");
-	return {
-		apiKey: (env as unknown as MailgunEnv).MAILGUN_API_KEY!.trim(),
-		baseUrl: status.region === "eu" ? "https://api.eu.mailgun.net" : "https://api.mailgun.net",
-		domain: status.domain,
-	};
+export async function mailgunRequest<T>(settings: Pick<MailgunSettings, "apiKey" | "region">, method: string, path: string, fields?: Record<string, string>): Promise<{ status: number; ok: boolean; data: (T & { message?: string }) | null }> {
+	let body: FormData | undefined;
+	if (fields) {
+		body = new FormData();
+		for (const [name, value] of Object.entries(fields)) body.append(name, value);
+	}
+	const response = await fetch(`${mailgunBaseUrl(settings.region)}${path}`, { method, headers: { Authorization: `Basic ${btoa(`api:${settings.apiKey}`)}` }, body });
+	return { status: response.status, ok: response.ok, data: (await response.json().catch(() => null)) as (T & { message?: string }) | null };
 }
 
 export async function sendWithMailgun(config: MailgunConfig, message: OutboundProviderMessage): Promise<{ messageId: string }> {

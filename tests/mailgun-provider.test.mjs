@@ -11,7 +11,10 @@ const outDir = mkdtempSync(join(tmpdir(), "mailflare-mailgun-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 const outfile = join(outDir, "mailgun.mjs");
 await build({ entryPoints: [join(root, "src/lib/email/mailgun.ts")], outfile, bundle: true, platform: "node", format: "esm", logLevel: "silent", alias: { "@": join(root, "src") } });
-const { getMailgunStatus, requireMailgunConfig, sendWithMailgun } = await import(pathToFileURL(outfile));
+const { mailgunBaseUrl, readMailgunEnv, sendWithMailgun } = await import(pathToFileURL(outfile));
+const recordsFile = join(outDir, "records.mjs");
+await build({ entryPoints: [join(root, "src/lib/domains/mailgun-records.ts")], outfile: recordsFile, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
+const { mergeSpf, sendingDnsRecords } = await import(pathToFileURL(recordsFile));
 
 function capture(t, response = Response.json({ id: "<sent@example.com>", message: "Queued" })) {
 	const calls = [];
@@ -19,11 +22,28 @@ function capture(t, response = Response.json({ id: "<sent@example.com>", message
 	return calls;
 }
 
-test("the region and an optional domain override pick where Mailgun is called", () => {
-	assert.deepEqual(requireMailgunConfig({ MAILGUN_API_KEY: " key " }, "example.com"), { apiKey: "key", baseUrl: "https://api.mailgun.net", domain: "example.com" });
-	assert.deepEqual(requireMailgunConfig({ MAILGUN_API_KEY: "key", MAILGUN_REGION: "EU", MAILGUN_DOMAIN: "mg.example.com" }, "example.com"), { apiKey: "key", baseUrl: "https://api.eu.mailgun.net", domain: "mg.example.com" });
-	assert.equal(getMailgunStatus({}, "example.com").configured, false);
-	assert.throws(() => requireMailgunConfig({}, "example.com"), /MAILGUN_API_KEY/);
+test("the environment key picks its region and webhook", () => {
+	assert.deepEqual(readMailgunEnv({ MAILGUN_API_KEY: " key ", MAILGUN_REGION: "EU" }), { apiKey: "key", region: "eu", webhookUrl: undefined });
+	assert.equal(readMailgunEnv({ MAILGUN_API_KEY: "key" }).region, "us");
+	assert.equal(readMailgunEnv({}), null);
+	assert.equal(mailgunBaseUrl("eu"), "https://api.eu.mailgun.net");
+});
+
+test("Mailgun's include joins the existing SPF record instead of adding a second one", () => {
+	const required = "v=spf1 include:mailgun.org ~all";
+	assert.equal(mergeSpf('"v=spf1 include:_spf.example.com ~all"', required), "v=spf1 include:_spf.example.com include:mailgun.org ~all");
+	assert.equal(mergeSpf("v=spf1 mx", required), "v=spf1 mx include:mailgun.org");
+	assert.equal(mergeSpf("v=spf1 include:mailgun.org -all", required), null);
+});
+
+test("only SPF and DKIM are published, never Mailgun's MX or tracking records", () => {
+	const records = [
+		{ record_type: "TXT", name: "example.com", value: "v=spf1 include:mailgun.org ~all" },
+		{ record_type: "CNAME", name: "pdk1._domainkey.example.com", value: "k.dkim.mailgun.com" },
+		{ record_type: "CNAME", name: "email.example.com", value: "eu.mailgun.org" },
+		{ record_type: "MX", name: "example.com", value: "mxa.eu.mailgun.org" },
+	];
+	assert.deepEqual(sendingDnsRecords(records).map((record) => record.name), ["example.com", "pdk1._domainkey.example.com"]);
 });
 
 test("a message is posted as a form with recipients, headers and files", async (t) => {

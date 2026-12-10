@@ -1636,6 +1636,8 @@ export const appSettings = sqliteTable("app_settings", {
 	/** Per-user Drive storage cap in bytes; null means unlimited. */
 	driveStorageLimitBytes: integer("drive_storage_limit_bytes"),
 	resendApiKey: text("resend_api_key"),
+	/** JSON: Mailgun API key, region and optional webhook (see src/lib/email/mailgun-settings.ts). */
+	mailgunConfig: text("mailgun_config"),
 	/** JSON: AWS access key, secret and region (see src/lib/aws/config.ts). */
 	awsConfig: text("aws_config"),
 	/** JSON: the shared SES inbound resources Mailflare created (bucket, topic, rule set, webhook token). */

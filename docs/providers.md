@@ -17,7 +17,9 @@ Your mail data stays in your own database and file storage. DNS stays on Cloudfl
 
 ## Mailgun (sending only, this fork)
 
-Set the `MAILGUN_API_KEY` secret (`wrangler secret put MAILGUN_API_KEY`), and `MAILGUN_REGION=eu` for a domain in Mailgun's EU region. Set `MAILGUN_DOMAIN` only if the domain verified in Mailgun is not the sender's. Verify the domain and add its DNS records in Mailgun, then pick **Mailgun** under sending. Bounce and complaint events are not collected.
+Pick **Mailgun** under sending for a domain, paste the account's private API key and choose the region, then press **Set up**. Mailflare creates the domain in Mailgun, adds its SPF and DKIM records to the Cloudflare zone (merging into an existing SPF record) and asks Mailgun to verify. MX records are never touched. An optional webhook URL receives permanent delivery failures.
+
+`MAILGUN_API_KEY`, `MAILGUN_REGION` (`eu` or `us`) and `MAILGUN_WEBHOOK_URL` can be set as secrets instead.
 
 ## Set up a provider
 

@@ -4,7 +4,8 @@ import { appSettings, domains } from "@/db/schema";
 import { requireAwsConfig } from "@/lib/aws/config";
 import { sendSesEmail } from "@/lib/aws/ses";
 import { getEmailAddress } from "@/lib/email/address";
-import { requireMailgunConfig, sendWithMailgun } from "@/lib/email/mailgun";
+import { sendWithMailgun } from "@/lib/email/mailgun";
+import { requireMailgunConfig } from "@/lib/email/mailgun-settings";
 import { fetchSentMessageId, resendClient, resendOmittedHeaders, resendSetsMessageId, type ResendClient } from "@/lib/email/resend-api";
 import type { OutboundProviderConfig, OutboundProviderMessage, ResendKeyStatus } from "@/lib/email/outbound-provider-types";
 
@@ -46,7 +47,7 @@ export async function getOutboundProviderConfig(env: CloudflareEnv, fromAddress:
 	}
 	if (domain.provider === "resend") return { provider: "resend", apiKey: (await getResendClient(env)).apiKey };
 	if (domain.provider === "ses") return { provider: "ses", config: await requireAwsConfig(env) };
-	if (domain.provider === "mailgun") return { provider: "mailgun", config: requireMailgunConfig(env, hostname!) };
+	if (domain.provider === "mailgun") return { provider: "mailgun", config: await requireMailgunConfig(env, hostname!) };
 	return { provider: "cloudflare" };
 }
 

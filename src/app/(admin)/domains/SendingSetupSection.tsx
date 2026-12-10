@@ -6,6 +6,7 @@ import { confirmDestructive } from "@/components/ui/confirm-dialog";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import { requestJson } from "./api";
+import MailgunDomainSection from "./MailgunDomainSection";
 import ProviderSection from "./ProviderSection";
 import ResendDomainSection from "./ResendDomainSection";
 import SesSendingConfig from "./SesSendingConfig";
@@ -34,14 +35,13 @@ type Props = {
 	cloudflareOk: boolean;
 };
 
-type MailgunStatus = { configured: boolean; region: "eu" | "us"; domain: string };
-type PresenceResponse = Partial<Present> & { resendStatus?: string | null; sesVerified?: boolean | null; mailgunStatus?: MailgunStatus };
+type PresenceResponse = Partial<Present> & { resendStatus?: string | null; sesVerified?: boolean | null };
 
 export default function SendingSetupSection({ domain, platform, onChange, busy, message, cloudflareConfig, cloudflareOk }: Props) {
 	const { t } = useLanguage();
 	const queryClient = useQueryClient();
 	const [present, setPresent] = useState<Present>({ cloudflare: null, resend: null, ses: null, mailgun: null });
-	const [mailgun, setMailgun] = useState<MailgunStatus | null>(null);
+	const [mailgunStatus, setMailgunStatus] = useState<string | null>(null);
 	const [resendStatus, setResendStatus] = useState<string | null>(null);
 	const [sesStatus, setSesStatus] = useState<string | null>(null);
 	const [reload, setReload] = useState(0);
@@ -53,9 +53,8 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 		requestJson<PresenceResponse>(`/api/domains/${domain.id}/sending`, "GET")
 			.then((data) => {
 				if (!active) return;
-				// Mailgun is configured with secrets, so there is nothing to clean up here.
+				// The domain in Mailgun is left alone when switching away, so there is nothing to clean up.
 				setPresent({ cloudflare: data.cloudflare ?? null, resend: data.resend ?? null, ses: data.ses ?? null, mailgun: false });
-				setMailgun(data.mailgunStatus ?? null);
 				setResendStatus(data.resendStatus ?? null);
 				setSesStatus(data.sesVerified === null || data.sesVerified === undefined ? null : data.sesVerified ? "verified" : "pending");
 			})
@@ -84,8 +83,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 	const okFor = (option: Option): boolean | null =>
 		option === "cloudflare" ? cloudflareOk
 		: option === "resend" ? (resendStatus === null ? null : resendStatus === "verified")
-		// Only a missing key is known here; Mailgun itself verifies the domain.
-		: option === "mailgun" ? (mailgun && !mailgun.configured ? false : null)
+		: option === "mailgun" ? (mailgunStatus === null ? null : mailgunStatus === "verified")
 		: (sesStatus === null ? null : sesStatus === "verified");
 
 	const selected = OPTIONS.find((option) => option.id === domain.sendingProvider)?.id;
@@ -116,7 +114,7 @@ export default function SendingSetupSection({ domain, platform, onChange, busy, 
 			{selected === "cloudflare" ? cloudflareConfig
 				: selected === "resend" ? <ResendDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setResendStatus} />
 				: selected === "ses" ? <SesSendingConfig key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setSesStatus} />
-				: selected === "mailgun" && mailgun ? <p className="text-sm text-neutral-600">{mailgun.configured ? t("domains.mailgunReady", { domain: mailgun.domain, region: mailgun.region.toUpperCase() }) : t("domains.mailgunMissingKey")}</p>
+				: selected === "mailgun" ? <MailgunDomainSection key={domain.id} domainId={domain.id} hostname={domain.hostname} onStatus={setMailgunStatus} />
 				: null}
 		</ProviderSection>
 	);

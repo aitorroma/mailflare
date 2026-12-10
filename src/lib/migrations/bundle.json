@@ -1120,6 +1120,12 @@
         "ALTER TABLE `dav_collections` ADD `seed_started_at` integer;",
         "ALTER TABLE `dav_collections` ADD `seed_cursor` text;"
       ]
+    },
+    {
+      "name": "0119_fork_mailgun_config.sql",
+      "statements": [
+        "ALTER TABLE `app_settings` ADD `mailgun_config` text;"
+      ]
     }
   ]
 }

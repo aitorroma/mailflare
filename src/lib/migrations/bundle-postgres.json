@@ -693,6 +693,12 @@
         "ALTER TABLE \"dav_collections\" ADD COLUMN \"seed_started_at\" bigint;",
         "ALTER TABLE \"dav_collections\" ADD COLUMN \"seed_cursor\" text;"
       ]
+    },
+    {
+      "name": "0043_fork_mailgun_config.sql",
+      "statements": [
+        "ALTER TABLE \"app_settings\" ADD COLUMN \"mailgun_config\" text;"
+      ]
     }
   ]
 }

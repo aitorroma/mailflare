@@ -40,4 +40,4 @@ CF_TOKEN=your_api_token_with_zone_email_permissions
 # Mailgun sending (optional). MAILGUN_REGION=eu for EU domains.
 # MAILGUN_API_KEY=
 # MAILGUN_REGION=
-# MAILGUN_DOMAIN=
+# MAILGUN_WEBHOOK_URL=
