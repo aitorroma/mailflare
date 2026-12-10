@@ -12,6 +12,8 @@ export const SPAM_WEIGHTS = {
 	reputation: { establishedSpam: 25, establishedHam: -15 },
 	content: { maximum: 30, coldSolicitation: 45 },
 	provider: { spamVerdict: 25 },
+	/** A hosted model's opinion. Both stay under the strictest Spam threshold: it never moves a message by itself. */
+	judge: { likelyPhishing: 25, almostCertainPhishing: 45, likely: 0.7, almostCertain: 0.9 },
 	blocklists: { ipListed: 30, ipDynamic: 12, domainSpam: 30, domainPhishOrMalware: 45, domainAbusedLegit: 10, urlMalware: 40 },
 	domainAge: { underWeek: 25, underMonth: 15, linkUnderWeek: 10 },
 	impersonation: { brandDisplayName: 18, addressInDisplayName: 12, lookalikeDomain: 30 },

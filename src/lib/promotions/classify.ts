@@ -19,6 +19,8 @@ export async function classifyInboundCategory(db: Db, input: {
 	headers: MailHeaders | undefined;
 	/** `contacts.source` of the sender, when known. */
 	contactSource?: string | null;
+	/** The content judge is confident the message is unsolicited bulk mail. */
+	unsolicited?: boolean;
 }): Promise<{ category: "promotions" | null; senderAddress: string | null }> {
 	const senderAddress = toSenderAddress(input.from);
 	let override: "inbox" | "promotions" | null = null;
@@ -40,6 +42,7 @@ export async function classifyInboundCategory(db: Db, input: {
 	const category = decideCategory({
 		verdict: detectBulkMail(input.headers),
 		override,
+		unsolicited: input.unsolicited,
 		correspondent: input.contactSource === "manual" || input.contactSource === "outbound",
 	});
 	return { category, senderAddress };

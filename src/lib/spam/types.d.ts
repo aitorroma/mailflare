@@ -20,7 +20,12 @@ export type ProviderVerdicts = {
 	virus?: string;
 };
 
+/** A second opinion on the content from a hosted model; null when it has none. */
+export type ContentJudge = (input: { message: ParsedEmail; headers?: Record<string, string>; urlDomains: string[]; envelopeFrom: string }) => Promise<{ phishing: number; unsolicited: number } | null>;
+
 export type SpamAnalysisInput = {
+	/** Asked only about unfamiliar senders. */
+	contentJudge?: ContentJudge;
 	mailboxId: string;
 	userId: string;
 	envelopeFrom: string;
@@ -41,6 +46,8 @@ export type SpamAnalysisResult = {
 	verdict: SpamVerdict;
 	signals: SpamSignal[];
 	contentProbability?: number;
+	/** The content judge is confident this is unsolicited bulk mail: file under Promotions, not Spam. */
+	promotional?: boolean;
 	fingerprint: string;
 };
 

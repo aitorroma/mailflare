@@ -28,6 +28,7 @@ import type { SessionUser } from "@/lib/auth/types";
 import { analyzeSpam } from "@/lib/spam/engine";
 import { ExternalSpamIntelligenceProvider } from "@/lib/spam/providers/external";
 import { getSpamIntelligenceConfig } from "@/lib/spam/settings";
+import { createJevJudge } from "@/lib/spam/providers/jev";
 import type { ProviderVerdicts } from "@/lib/spam/types";
 import { getReputationKeys } from "@/lib/spam/analyzers/reputation";
 import { recordReputationObservation } from "@/lib/spam/repository";
@@ -159,6 +160,7 @@ export async function processInboundMessage(
 				strictness: owner?.strictness,
 				message: parsed,
 				intelligenceProvider: new ExternalSpamIntelligenceProvider(intelligence, env.BUCKET),
+				contentJudge: createJevJudge(env, decision.mailbox.hostname),
 			});
 		} catch (error) {
 			spamAnalysisError = error instanceof Error ? error.message.slice(0, 300) : "Spam analysis failed";
@@ -195,6 +197,7 @@ export async function processInboundMessage(
 		from: fromAddr,
 		headers: payload.headers ?? readHeaderMap(buffer),
 		contactSource: contact?.source,
+		unsolicited: spamAnalysis?.promotional,
 	});
 	let threadId: string;
 	try {

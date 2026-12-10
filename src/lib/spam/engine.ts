@@ -117,6 +117,23 @@ export async function analyzeSpam(db: AppDatabase, input: SpamAnalysisInput): Pr
 		metadata: { probability: Number(bayesian.probability.toFixed(3)), trainedMessages: bayesian.trainedMessages },
 	});
 
+	// Last, so that it is only asked when the answer can still matter: an unfamiliar sender not already filed as spam.
+	let promotional = false;
+	const familiar = established || contact?.source === "import";
+	if (input.contentJudge && !familiar && !authPolicyReason && signals.reduce((total, signal) => total + signal.score, 0) < spamThreshold) {
+		const opinion = await input.contentJudge({ message: input.message, headers: input.headers, urlDomains: prepared.urlDomains, envelopeFrom: input.envelopeFrom }).catch(() => null);
+		if (opinion) {
+			const { judge } = SPAM_WEIGHTS;
+			if (opinion.phishing >= judge.likely) signals.push({
+				id: "jev_phishing",
+				score: opinion.phishing >= judge.almostCertain ? judge.almostCertainPhishing : judge.likelyPhishing,
+				reason: "The content looks like a phishing attempt (Jev)",
+				metadata: { probability: Number(opinion.phishing.toFixed(2)) },
+			});
+			promotional = opinion.unsolicited >= judge.almostCertain && opinion.phishing < judge.likely;
+		}
+	}
+
 	const scoreBeforePolicy = signals.reduce((total, signal) => total + signal.score, 0);
 	if (authPolicyReason && scoreBeforePolicy < spamThreshold) signals.push({ id: "auth_policy", score: spamThreshold - scoreBeforePolicy, reason: `${authPolicyReason}; filed as spam by authentication policy` });
 
@@ -128,5 +145,5 @@ export async function analyzeSpam(db: AppDatabase, input: SpamAnalysisInput): Pr
 		reason: rawScore > 100 ? "Score is capped at 100" : "Score cannot be lower than 0",
 	});
 	const verdict = score >= spamThreshold ? "spam" : score >= SPAM_THRESHOLDS.suspicious ? "suspicious" : "inbox";
-	return { score, verdict, signals: signals.filter((signal) => Math.abs(signal.score) >= 2 || signal.id === "score_boundary"), contentProbability: bayesian.probability, fingerprint };
+	return { score, verdict, signals: signals.filter((signal) => Math.abs(signal.score) >= 2 || signal.id === "score_boundary"), contentProbability: bayesian.probability, promotional, fingerprint };
 }
