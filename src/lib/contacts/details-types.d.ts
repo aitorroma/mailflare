@@ -6,6 +6,7 @@ export type ContactDetailsData = {
 	addresses?: { type: string; formatted: string }[];
 	organization?: string;
 	title?: string;
+	website?: string;
 	/** YYYY-MM-DD, or --MM-DD when the year is unknown. */
 	birthday?: string;
 	note?: string;

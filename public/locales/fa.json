@@ -3495,5 +3495,21 @@
 	"contacts.more": "Load more",
 	"contacts.choose": "Choose a contact to see their opportunities and emails.",
 	"contacts.copy": "Copy address",
-	"contacts.copied": "Copied"
+	"contacts.copied": "Copied",
+	"contacts.enrich.button": "Complete with AI",
+	"contacts.enrich.reading": "Reading their emails…",
+	"contacts.enrich.manual": "Edit details",
+	"contacts.enrich.title": "Job title",
+	"contacts.enrich.organization": "Company",
+	"contacts.enrich.phones": "Phones (comma separated)",
+	"contacts.enrich.website": "Website",
+	"contacts.enrich.address": "Address",
+	"contacts.enrich.note": "Note",
+	"contacts.enrich.review": "Found in their signatures. Check the highlighted fields before saving.",
+	"contacts.enrich.nothing": "Their signatures have no details to add.",
+	"contacts.enrich.noMail": "There is no email from this person to read.",
+	"contacts.enrich.noAi": "The AI assistant is not configured.",
+	"contacts.enrich.before": "Before",
+	"contacts.enrich.save": "Save details",
+	"contacts.enrich.cancel": "Cancel"
 }

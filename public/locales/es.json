@@ -3516,5 +3516,21 @@
 	"contacts.more": "Cargar más",
 	"contacts.choose": "Elige un contacto para ver sus oportunidades y correos.",
 	"contacts.copy": "Copiar dirección",
-	"contacts.copied": "Copiado"
+	"contacts.copied": "Copiado",
+	"contacts.enrich.button": "Completar con IA",
+	"contacts.enrich.reading": "Leyendo sus correos…",
+	"contacts.enrich.manual": "Editar datos",
+	"contacts.enrich.title": "Cargo",
+	"contacts.enrich.organization": "Empresa",
+	"contacts.enrich.phones": "Teléfonos (separados por comas)",
+	"contacts.enrich.website": "Web",
+	"contacts.enrich.address": "Dirección",
+	"contacts.enrich.note": "Nota",
+	"contacts.enrich.review": "Sacado de sus firmas. Revisa los campos resaltados antes de guardar.",
+	"contacts.enrich.nothing": "Sus firmas no tienen datos que añadir.",
+	"contacts.enrich.noMail": "No hay correos de esta persona que leer.",
+	"contacts.enrich.noAi": "El asistente de IA no está configurado.",
+	"contacts.enrich.before": "Antes",
+	"contacts.enrich.save": "Guardar datos",
+	"contacts.enrich.cancel": "Cancelar"
 }

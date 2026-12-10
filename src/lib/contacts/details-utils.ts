@@ -95,6 +95,8 @@ export function normalizeContactDetails(input: unknown): ContactDetailsData {
 	if (organization) out.organization = organization;
 	const title = cleanLine(input.title, MAX_ORGANIZATION);
 	if (title) out.title = title;
+	const website = cleanLine(input.website, MAX_ORGANIZATION);
+	if (website) out.website = website;
 	const birthday = normalizeBirthday(input.birthday);
 	if (birthday) out.birthday = birthday;
 	const note = cleanText(input.note, MAX_NOTE);
@@ -147,6 +149,7 @@ export function mergeContactDetails(existing: ContactDetailsData | null, incomin
 		addresses: [...(existing?.addresses ?? []), ...(incoming.addresses ?? [])],
 		organization: incoming.organization ?? existing?.organization,
 		title: incoming.title ?? existing?.title,
+		website: incoming.website ?? existing?.website,
 		birthday: incoming.birthday ?? existing?.birthday,
 		note: incoming.note ?? existing?.note,
 	});

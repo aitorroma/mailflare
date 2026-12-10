@@ -10,6 +10,7 @@ import { contactLabel } from "@/lib/contacts/name-format";
 import { dealValue } from "@/lib/crm/types";
 import { formatEmailAddress } from "@/lib/email/address";
 import { ContactAvatar } from "./contact-avatar";
+import { ContactEnrich } from "./contact-enrich";
 import { fetchContactDetails } from "./contact-details-utils";
 import type { ContactDetailsRecord } from "./contact-details-types";
 import { ContactImportedDetails } from "./contact-imported-details";
@@ -79,6 +80,7 @@ export function ContactPane({ mailboxId, contact, onBack, onEdit, onDelete }: {
 			{details && <ContactImportedDetails details={details} address={contact.email} />}
 			{activity && (
 				<>
+					<ContactEnrich key={contact.id} contactId={contact.id} details={details ?? null} onSaved={setDetails} />
 					<section className="rounded-2xl border border-neutral-200 p-4">
 						<h3 className="mb-2 text-sm font-semibold text-neutral-900">{t("crm.deals")}</h3>
 						{!activity.opportunities.length && <p className="text-sm text-neutral-500">{t("crm.noDeals")}</p>}

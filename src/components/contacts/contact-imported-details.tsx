@@ -11,7 +11,7 @@ export function ContactImportedDetails({ details, address }: ContactImportedDeta
 	const work = [details?.organization, details?.title].filter(Boolean).join(" · ");
 	const phones = details?.phones ?? [];
 	const addresses = details?.addresses ?? [];
-	if (!work && !phones.length && !addresses.length && !details?.birthday && !details?.note && !others.length) return null;
+	if (!work && !details?.website && !phones.length && !addresses.length && !details?.birthday && !details?.note && !others.length) return null;
 
 	const row = (label: string, children: React.ReactNode, className = "") => (
 		<div className={`min-w-0 ${className}`.trim()}>
@@ -29,6 +29,7 @@ export function ContactImportedDetails({ details, address }: ContactImportedDeta
 	return (
 		<dl className="grid gap-3 rounded-lg bg-neutral-50 p-3 text-sm sm:grid-cols-2">
 			{work && row(t("contact.organization"), <p>{work}</p>)}
+			{details?.website && row(t("contacts.enrich.website"), <p>{details.website}</p>)}
 			{details?.birthday && row(t("contact.birthday"), <p>{formatBirthday(details.birthday, locale)}</p>)}
 			{phones.length > 0 && row(t("contact.phones"), phones.map((phone) => typed(phone.type, phone.value)))}
 			{others.length > 0 && row(t("contact.otherEmails"), others.map((email) => <p key={email}>{email}</p>))}
