@@ -1,6 +1,6 @@
 import { eq, and, ne, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { domains, mailboxes } from "@/db/schema";
+import { domains, mailboxes, users } from "@/db/schema";
 import { ensureMailboxDomainRouting } from "@/lib/mailboxes/domain-addresses";
 import { newId } from "@/lib/ids";
 import {
@@ -266,14 +266,21 @@ export async function removeDomainForUser(
 	return cleanup;
 }
 
+/**
+ * The user's own domain or, for an administrator granted domain management, one of the account that created
+ * them: the same domains their list shows.
+ */
 export async function getDomainForUser(env: CloudflareEnv, userId: string, domainId: string) {
 	const db = getDb(env);
-	const [domain] = await db
-		.select()
-		.from(domains)
-		.where(and(eq(domains.id, domainId), eq(domains.userId, userId)))
+	const [domain] = await db.select().from(domains).where(eq(domains.id, domainId)).limit(1);
+	if (!domain || domain.userId === userId) return domain ?? null;
+	const [user] = await db
+		.select({ role: users.role, canManageDomains: users.canManageDomains, createdByUserId: users.createdByUserId, disabled: users.disabled })
+		.from(users)
+		.where(eq(users.id, userId))
 		.limit(1);
-	return domain ?? null;
+	const delegated = !!user && user.role === "admin" && !!user.canManageDomains && !user.disabled && user.createdByUserId === domain.userId;
+	return delegated ? domain : null;
 }
 
 /**
