@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { getSecurityHeaders } from "./src/lib/security/headers";
+import { getMeetingHeaders, getSecurityHeaders } from "./src/lib/security/headers";
 
 // This file ships in the Docker image next to headers.ts only, so it must not import anything else.
 
@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
 				source: "/(.*)",
 				headers: getSecurityHeaders(isVercel ? uploadSources() : []),
 			},
+			// Later rules win for the same header.
+			{ source: "/meet/:code", headers: getMeetingHeaders() },
 		];
 	},
 };

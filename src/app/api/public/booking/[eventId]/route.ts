@@ -1,3 +1,4 @@
+import { createBookingRoom } from "@/lib/meetings/booking";
 import { NextResponse } from "next/server";
 import { availableBookingSlots } from "@/lib/booking/availability";
 import { getEnv } from "@/lib/cloudflare";
@@ -33,6 +34,9 @@ export async function POST(request: Request, { params }: PublicBookingRouteConte
 	if (!slot) return NextResponse.json({ error: "That time is no longer available." }, { status: 409 });
 	if (!(await createBookedCalendarEvents(getEnv(), found.event, name, email, slot.startsAt, slot.endsAt, guestEmails, notes))) return NextResponse.json({ error: "That time is no longer available." }, { status: 409 });
 	const locale = pickGuestLocale(/(?:^|;\s*)mailflare-locale=([^;]+)/.exec(request.headers.get("cookie") ?? "")?.[1], request.headers.get("accept-language"));
-	await sendBookingConfirmation(getEnv(), { event: found.event, hostName: found.hostName, guestName: name, guestEmail: email, notes, startsAt: slot.startsAt, endsAt: slot.endsAt, locale, publicOrigin: new URL(request.url).origin });
+	const meetingLink = await createBookingRoom(getEnv(), found.event, name, slot.startsAt, new URL(request.url).origin);
+	// The confirmation and its invite then carry the room's address as the location.
+	const confirmed = meetingLink ? { ...found.event, location: meetingLink } : found.event;
+	await sendBookingConfirmation(getEnv(), { event: confirmed, hostName: found.hostName, guestName: name, guestEmail: email, notes, startsAt: slot.startsAt, endsAt: slot.endsAt, locale, publicOrigin: new URL(request.url).origin });
 	return NextResponse.json({ booked: true, startsAt: slot.startsAt, endsAt: slot.endsAt });
 }

@@ -20,6 +20,7 @@ const staticRouteTitles: Array<[string, TranslationKey]> = [
 	["/ai-usage", "aiUsage.title"],
 	["/calendar", "account.calendar"],
 	["/booking", "booking.title"],
+	["/meetings", "meetings.title"],
 	["/drive", "drive.title"],
 	["/contacts", "navigation.contacts"],
 	["/subscriptions", "navigation.subscriptions"],

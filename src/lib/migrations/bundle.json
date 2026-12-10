@@ -1126,6 +1126,28 @@
       "statements": [
         "ALTER TABLE `app_settings` ADD `mailgun_config` text;"
       ]
+    },
+    {
+      "name": "0120_fork_meetings.sql",
+      "statements": [
+        "CREATE TABLE `meetings` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL REFERENCES `users`(`id`) ON DELETE cascade,\n\t`title` text NOT NULL,\n\t`code` text NOT NULL,\n\t`provider_meeting_id` text NOT NULL,\n\t`language` text,\n\t`closed` integer DEFAULT 0 NOT NULL,\n\t`join_count` integer DEFAULT 0 NOT NULL,\n\t`last_joined_at` integer,\n\t`created_at` integer NOT NULL\n);",
+        "CREATE UNIQUE INDEX `meetings_code_idx` ON `meetings` (`code`);",
+        "CREATE INDEX `meetings_user_idx` ON `meetings` (`user_id`,`created_at`);",
+        "CREATE TABLE `meeting_sessions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`meeting_id` text NOT NULL REFERENCES `meetings`(`id`) ON DELETE cascade,\n\t`started_at` integer,\n\t`ended_at` integer,\n\t`participants` text DEFAULT '[]' NOT NULL,\n\t`transcript` text,\n\t`summary` text\n);",
+        "CREATE INDEX `meeting_sessions_meeting_idx` ON `meeting_sessions` (`meeting_id`,`started_at`);"
+      ]
+    },
+    {
+      "name": "0121_fork_meeting_settings.sql",
+      "statements": [
+        "CREATE TABLE `meeting_settings` (\n\t`user_id` text PRIMARY KEY NOT NULL REFERENCES `users`(`id`) ON DELETE cascade,\n\t`model` text,\n\t`prompt` text\n);"
+      ]
+    },
+    {
+      "name": "0122_fork_meeting_chat.sql",
+      "statements": [
+        "ALTER TABLE `meeting_sessions` ADD `chat` text;"
+      ]
     }
   ]
 }

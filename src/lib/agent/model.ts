@@ -55,9 +55,10 @@ function withDedupedStreams(binding: Ai): Ai {
 	});
 }
 
-export async function getAgentModel(env: CloudflareEnv, requestedModel?: string | null) {
+/** `anyModel`: accept a model the provider offers even if the assistant does not list it. */
+export async function getAgentModel(env: CloudflareEnv, requestedModel?: string | null, options: { anyModel?: boolean } = {}) {
 	const config = await getAgentProviderConfig(env);
-	const modelId = requestedModel && config.models.includes(requestedModel) ? requestedModel : config.model;
+	const modelId = requestedModel && (options.anyModel || config.models.includes(requestedModel)) ? requestedModel : config.model;
 	const details = { modelId, provider: config.provider === "cloudflare" ? "cloudflare" : config.preset, rates: config.rates[modelId] };
 	if (config.provider === "cloudflare") return env.AI ? { model: createWorkersAI({ binding: withDedupedStreams(env.AI) })(modelId), ...details } : null;
 	if (config.baseUrl && config.apiKey && modelId) {

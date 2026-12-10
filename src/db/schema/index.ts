@@ -1976,3 +1976,45 @@ export const schema = {
 	mcpKeyMailboxes,
 	importJobs,
 };
+
+/** Fork: video rooms held on Cloudflare RealtimeKit; `code` is the secret in the invite link. */
+export const meetings = sqliteTable(
+	"meetings",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		title: text("title").notNull(),
+		code: text("code").notNull(),
+		providerMeetingId: text("provider_meeting_id").notNull(),
+		language: text("language"),
+		closed: bool("closed").notNull().default(false),
+		joinCount: integer("join_count").notNull().default(0),
+		lastJoinedAt: timestamp("last_joined_at"),
+		createdAt: timestamp("created_at").notNull(),
+	},
+	(t) => [uniqueIndex("meetings_code_idx").on(t.code), index("meetings_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** One call held in a room. Transcript and summary are copied here because RealtimeKit drops them after 7 days. */
+export const meetingSessions = sqliteTable(
+	"meeting_sessions",
+	{
+		id: text("id").primaryKey(),
+		meetingId: text("meeting_id").notNull().references(() => meetings.id, { onDelete: "cascade" }),
+		startedAt: timestamp("started_at"),
+		endedAt: timestamp("ended_at"),
+		participants: text("participants").notNull().default("[]"),
+		transcript: text("transcript"),
+		summary: text("summary"),
+		// The chat export exactly as RealtimeKit sends it; read with parseChat.
+		chat: text("chat"),
+	},
+	(t) => [index("meeting_sessions_meeting_idx").on(t.meetingId, t.startedAt)],
+);
+
+/** Fork: how a user's meeting summaries are written. Null means the assistant's model and the built-in prompt. */
+export const meetingSettings = sqliteTable("meeting_settings", {
+	userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+	model: text("model"),
+	prompt: text("prompt"),
+});

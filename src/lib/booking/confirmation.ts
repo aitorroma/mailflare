@@ -41,7 +41,7 @@ export async function sendBookingConfirmation(
 		const startsAt = new Date(input.startsAt);
 		const endsAt = new Date(input.endsAt);
 		const template = (await getConfirmationTemplates(getDb(env), [input.event.id])).get(input.event.id);
-		const { subject, text } = buildBookingConfirmation({
+		const built = buildBookingConfirmation({
 			eventName: input.event.name,
 			hostName: input.hostName,
 			guestName: input.guestName,
@@ -51,6 +51,10 @@ export async function sendBookingConfirmation(
 			endsAt,
 			timeZone: input.event.timeZone,
 		}, input.locale, template);
+		const { subject } = built;
+		// A host's own wording may leave the location out; a video link must still reach the guest.
+		const link = /^https:\/\/\S+\/meet\//.test(input.event.location) ? input.event.location : "";
+		const text = link && !built.text.includes(link) ? `${built.text}\n\n${link}` : built.text;
 		const invite = buildBookingCalendarFile({
 			// Worded without language so it reads the same whatever text the host chose.
 			title: `${input.event.name} (${input.hostName})`,

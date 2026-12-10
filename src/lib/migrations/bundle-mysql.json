@@ -657,6 +657,29 @@
       "statements": [
         "ALTER TABLE `app_settings` ADD `mailgun_config` text;"
       ]
+    },
+    {
+      "name": "0044_fork_meetings.sql",
+      "statements": [
+        "CREATE TABLE `meeting_sessions` (\n\t`id` varchar(191) NOT NULL,\n\t`meeting_id` varchar(191) NOT NULL,\n\t`started_at` bigint,\n\t`ended_at` bigint,\n\t`participants` longtext NOT NULL DEFAULT ('[]'),\n\t`transcript` longtext,\n\t`summary` longtext,\n\tCONSTRAINT `meeting_sessions_id` PRIMARY KEY(`id`)\n);",
+        "CREATE TABLE `meetings` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`title` longtext NOT NULL,\n\t`code` varchar(191) NOT NULL,\n\t`provider_meeting_id` longtext NOT NULL,\n\t`language` longtext,\n\t`closed` boolean NOT NULL DEFAULT false,\n\t`join_count` bigint NOT NULL DEFAULT 0,\n\t`last_joined_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `meetings_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `meetings_code_idx` UNIQUE(`code`)\n);",
+        "ALTER TABLE `meeting_sessions` ADD CONSTRAINT `meeting_sessions_meeting_id_meetings_id_fk` FOREIGN KEY (`meeting_id`) REFERENCES `meetings`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "ALTER TABLE `meetings` ADD CONSTRAINT `meetings_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action;",
+        "CREATE INDEX `meeting_sessions_meeting_idx` ON `meeting_sessions` (`meeting_id`,`started_at`);",
+        "CREATE INDEX `meetings_user_idx` ON `meetings` (`user_id`,`created_at`);"
+      ]
+    },
+    {
+      "name": "0045_fork_meeting_settings.sql",
+      "statements": [
+        "CREATE TABLE `meeting_settings` (\n\t`user_id` varchar(191) NOT NULL,\n\t`model` longtext,\n\t`prompt` longtext,\n\tCONSTRAINT `meeting_settings_user_id` PRIMARY KEY(`user_id`),\n\tCONSTRAINT `meeting_settings_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);"
+      ]
+    },
+    {
+      "name": "0046_fork_meeting_chat.sql",
+      "statements": [
+        "ALTER TABLE `meeting_sessions` ADD `chat` longtext;"
+      ]
     }
   ]
 }

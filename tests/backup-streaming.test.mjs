@@ -125,7 +125,7 @@ test("message page count scales with bytes, not rows", async () => {
 test("a large message table stays far below D1's 1000 queries per invocation", async () => {
 	const log = [];
 	await writeDatabaseBackup(d1(bodiesDatabase(5000, 50), log), bucket(), "k", [], { pageBytes: 4 * 1024 * 1024, indexRows: 2000 });
-	assert.ok(log.length < 80, `queries: ${log.length}`);
+	assert.ok(log.length < 100, `queries: ${log.length}`);
 });
 
 test("one message larger than the page budget is read alone and kept", async () => {

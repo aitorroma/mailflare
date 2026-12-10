@@ -15,6 +15,7 @@ import { addConversationNote, conversationForUser, CONVERSATION_NOTE_MAX_LENGTH,
 import type { EmailToolName } from "@/lib/agent/types";
 import type { McpPrincipal } from "./types";
 import { registerAdminMcpTools } from "./admin-tools";
+import { registerMeetingMcpTools } from "./meeting-tools";
 import { CALENDAR_TOOL_NAMES, calendarToolDescriptions, calendarToolSchemas, calendarToolScope, runCalendarTool } from "@/lib/calendar/tools";
 
 const scopeByTool: Record<EmailToolName, string> = {
@@ -50,6 +51,7 @@ export function createMailflareMcpHandler(env: CloudflareEnv, principal: McpPrin
 				catch (error) { return output({ error: error instanceof Error ? error.message : "Calendar tool failed" }, true); }
 			});
 		}
+		registerMeetingMcpTools(server, env, principal, baseUrl);
 		server.registerTool("list_mailboxes", { description: "List mailboxes allowed for this key", inputSchema: z.object({}) }, async () => {
 			if (!principal.scopes.includes("mcp:read")) return output({ error: "Permission denied" }, true);
 			const accessible = await listAccessibleMailboxes(getDb(env), principal.user);

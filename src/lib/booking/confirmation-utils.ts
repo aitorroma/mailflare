@@ -62,7 +62,7 @@ export function formatBookingWhen(startsAt: Date, endsAt: Date, timeZone: string
 		zone = "UTC";
 	}
 	const day = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(startsAt);
-	const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+	const time = new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 	return `${day}, ${time.format(startsAt)}–${time.format(endsAt)} (${zone})`;
 }
 

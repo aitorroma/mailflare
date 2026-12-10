@@ -57,8 +57,13 @@ export default function DomainDnsDetails({
 			: t("domains.sendingNotSet");
 	// A manual zone has no routing records to read, so the published MX decides.
 	const byMx = domain.zoneId === "manual";
-	const routingOk = byMx ? audit?.mx.status === "ok" : dns.routing.missing.length === 0 && (dns.routing.records.length > 0 || domain.routingEnabled);
-	const routingLabel = byMx
+	// On Workers an MX that points somewhere else is not receiving here, however the zone is managed.
+	const mxElsewhere = byMx && platform.runtime === "cloudflare" && platform.managesDns && audit?.mx.status === "ok"
+		&& !audit.mx.found.some((value) => /\.mx\.cloudflare\.net\.?$/i.test(value.trim()));
+	const routingOk = byMx ? audit?.mx.status === "ok" && !mxElsewhere : dns.routing.missing.length === 0 && (dns.routing.records.length > 0 || domain.routingEnabled);
+	const routingLabel = mxElsewhere
+		? audit?.mx.found.join(", ") ?? ""
+		: byMx
 		? t(audit?.mx.status === "ok" ? "dns.found" : audit?.mx.status === "missing" ? "dns.missing" : "dns.notVerified")
 		: routingOk
 			? t("domains.routingConfigured")
@@ -123,7 +128,7 @@ export default function DomainDnsDetails({
 			hint={ownReceiving ? t(receivingCopy.descriptionKey) : t("domains.emailRoutingHint")}
 			routingOk={routingOk}
 			routingLabel={routingLabel}
-			manual={byHand}
+			manual={byHand && !mxElsewhere}
 			onChanged={onDnsChanged}
 		/>
 	);
