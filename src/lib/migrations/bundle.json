@@ -1189,6 +1189,12 @@
         "ALTER TABLE `crm_tasks` ADD `priority` text DEFAULT 'normal' NOT NULL;",
         "ALTER TABLE `meetings` ADD `opportunity_id` text REFERENCES `crm_opportunities`(`id`) ON DELETE set null;"
       ]
+    },
+    {
+      "name": "0127_fork_task_message.sql",
+      "statements": [
+        "ALTER TABLE `crm_tasks` ADD `message_id` text;"
+      ]
     }
   ]
 }

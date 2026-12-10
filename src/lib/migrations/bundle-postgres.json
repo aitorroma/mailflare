@@ -764,6 +764,12 @@
         "ALTER TABLE \"crm_tasks\" ADD COLUMN \"priority\" text DEFAULT 'normal' NOT NULL;",
         "ALTER TABLE \"meetings\" ADD COLUMN \"opportunity_id\" text REFERENCES \"crm_opportunities\"(\"id\") ON DELETE set null;"
       ]
+    },
+    {
+      "name": "0051_fork_task_message.sql",
+      "statements": [
+        "ALTER TABLE \"crm_tasks\" ADD COLUMN \"message_id\" text;"
+      ]
     }
   ]
 }

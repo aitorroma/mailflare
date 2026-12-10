@@ -142,6 +142,14 @@ test("editor preview blocks resources, preserves them for send and is stable on 
 	assert.equal(sanitizeEditorHtml(outgoing), preview);
 });
 
+test("the editor loads the user's own signature images and still blocks every other one", () => {
+	const source = '<div data-mailflare-signature="1"><img src="https://me.example/logo.png"></div><img src="https://tracker.example/pixel">';
+	const preview = sanitizeEditorHtml(source, new Set(["https://me.example/logo.png"]));
+	assert.match(preview, / src="https:\/\/me\.example\/logo\.png"/);
+	assert.doesNotMatch(preview, / src="https:\/\/tracker/);
+	assert.match(prepareEmailHtml(preview, { forOutgoing: true }).html, /tracker\.example\/pixel/);
+});
+
 test("editor preview never includes stylesheets or loses signature markers", () => {
 	const result = sanitizeEditorHtml('<style>body{display:none}</style><div data-mailflare-signature="1">signature</div>');
 	assert.doesNotMatch(result, /<style/);

@@ -1,9 +1,10 @@
 "use client";
 
 import { createElement, useState } from "react";
-import { Ban, FileCode2, Forward, Mail, MailOpen, MoreVertical, Note, Reply, ReplyAll, Star } from "@/components/icons";
+import { Ban, FileCode2, Forward, ListChecks, Mail, MailOpen, MoreVertical, Note, Reply, ReplyAll, Star } from "@/components/icons";
 import { useCompose } from "@/components/compose/compose-context";
 import { MessageSourceDialog } from "@/components/messages/message-source-dialog";
+import { EmailCrmDialog, type EmailCrmMode } from "@/components/crm/email-dialog";
 import { getOwnAddressForMessage } from "@/app/(dashboard)/inbox/[messageId]/utils";
 import { useLanguage } from "@/components/language-provider";
 import { confirmDestructive, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Toolbar, ToolbarButton } from "@/design-system";
@@ -38,6 +39,7 @@ export function ThreadMessageActions({
 	const noteCount = notes?.notes.filter((note) => note.messageId === message.id).length ?? 0;
 	const [starred, setStarred] = useState(message.starred);
 	const [sourceOpen, setSourceOpen] = useState(false);
+	const [crmMode, setCrmMode] = useState<EmailCrmMode | null>(null);
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const canReplyAll = hasAdditionalRecipients(message, ownAddresses);
@@ -169,6 +171,7 @@ export function ThreadMessageActions({
 			{!starOnly && (
 				<>
 					<ToolbarButton label={t("message.reply")} disabled={pending} onClick={() => void onReply("reply")} icon={<Reply className="h-4 w-4" />} />
+					<ToolbarButton label={t("crm.email.title")} onClick={() => setCrmMode("deal")} icon={<ListChecks className="h-4 w-4" />} />
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<ToolbarButton label={t("common.moreActions")} disabled={pending} icon={<MoreVertical className="h-4 w-4" />} />
@@ -184,6 +187,12 @@ export function ThreadMessageActions({
 							)}
 							<DropdownMenuItem icon={<Forward className="h-4 w-4" />} onSelect={() => void onForward()}>
 								{t("message.forward")}
+							</DropdownMenuItem>
+							<DropdownMenuItem icon={<ListChecks className="h-4 w-4" />} onSelect={() => setCrmMode("deal")}>
+								{t("crm.email.createDeal")}
+							</DropdownMenuItem>
+							<DropdownMenuItem icon={<ListChecks className="h-4 w-4" />} onSelect={() => setCrmMode("task")}>
+								{t("crm.email.createTask")}
 							</DropdownMenuItem>
 							<DropdownMenuItem icon={<FileCode2 className="h-4 w-4" />} onSelect={() => setSourceOpen(true)}>
 								{t("message.showOriginal")}
@@ -225,6 +234,7 @@ export function ThreadMessageActions({
 						</DropdownMenuContent>
 					</DropdownMenu>
 					<MessageSourceDialog messageId={message.id} open={sourceOpen} onOpenChange={setSourceOpen} />
+					{crmMode && <EmailCrmDialog messageId={message.id} mode={crmMode} onModeChange={setCrmMode} />}
 				</>
 			)}
 		</Toolbar>

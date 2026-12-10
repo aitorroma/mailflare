@@ -2052,6 +2052,8 @@ export const crmTasks = sqliteTable(
 		meetingId: text("meeting_id").references(() => meetings.id, { onDelete: "set null" }),
 		opportunityId: text("opportunity_id").references((): AnySQLiteColumn => crmOpportunities.id, { onDelete: "set null" }),
 		priority: text("priority").notNull().default("normal"),
+		/** The email it came from; the task outlives the email. */
+		messageId: text("message_id"),
 		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 	},
 	(t) => [index("crm_tasks_user_idx").on(t.userId, t.done)],

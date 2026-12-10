@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { authFetch } from "@/lib/auth/client";
 import { contactLabel } from "@/lib/contacts/name-format";
 
-type Task = { id: string; title: string; dueDate: string | null; done: boolean; contactId: string | null; email: string | null; displayName: string | null; meetingId: string | null; meetingTitle: string | null; opportunityTitle: string | null };
+type Task = { id: string; title: string; dueDate: string | null; done: boolean; contactId: string | null; email: string | null; displayName: string | null; meetingId: string | null; meetingTitle: string | null; opportunityTitle: string | null; messageId: string | null };
 type Option = { id: string; title: string };
 
 const GROUPS = ["overdue", "today", "upcoming", "undated", "done"] as const;
@@ -87,9 +87,10 @@ export function TaskList({ opportunityId }: { opportunityId?: string }) {
 									<input type="checkbox" className="h-4 w-4 accent-blue-600" checked={task.done} aria-label={task.title} onChange={(e) => void run(send("PATCH", { id: task.id, done: e.target.checked }))} />
 									<div className="min-w-40 flex-1">
 										<p className={`text-sm ${task.done ? "text-neutral-400 line-through" : "text-neutral-800"}`}>{task.title}</p>
-										{task.email || (!opportunityId && task.opportunityTitle) || task.meetingId ? (
+										{task.email || (!opportunityId && task.opportunityTitle) || task.meetingId || task.messageId ? (
 											<p className="truncate text-xs text-neutral-500">
 												{[!opportunityId && task.opportunityTitle, task.email && contactLabel({ email: task.email, displayName: task.displayName })].filter(Boolean).join(" · ")}
+												{task.messageId && <Link href={`/inbox/${task.messageId}`} className="ml-1 text-blue-600 hover:underline">{t("crm.email.seeEmail")}</Link>}
 												{task.meetingId && <Link href={`/meetings/${task.meetingId}`} className="ml-1 text-blue-600 hover:underline">{task.meetingTitle}</Link>}
 											</p>
 										) : null}

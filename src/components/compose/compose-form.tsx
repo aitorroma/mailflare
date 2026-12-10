@@ -32,12 +32,15 @@ import { planAttachmentDelivery } from "@/lib/email/attachment-limits";
 import { prepareUpload } from "@/lib/uploads/client";
 import { RecipientInput } from "./recipient-input";
 import { RichTextEditor } from "./rich-text-editor";
+import { AiWritePanel } from "./ai-write";
+import { useAssistantAvailability } from "@/app/(dashboard)/use-assistant-availability";
 import { ScheduleSendMenu } from "./schedule-send-menu";
 import { isPastSchedule } from "./schedule-send-utils";
 import { DELIVERY_WAIT_MS, SCHEDULED_NOTICE_MS, SENT_NOTICE_MS, resolveSendNotice, splitSendTemplate } from "./send-notice-utils";
 import type { SendNoticeParts, SendResult } from "./send-notice-utils";
 import {
 	applyMailboxSignatureHtml,
+	signatureImageUrls,
 	hasMeaningfulHtml,
 	htmlToPlainText,
 	joinQuotedHtml,
@@ -86,6 +89,8 @@ export function ComposeForm({
 	const [editingSubject, setEditingSubject] = useState(false);
 	// The body is HTML; quoted/forwarded content is kept aside and folded.
 	const [html, setHtml] = useState("");
+	const [aiOpen, setAiOpen] = useState(false);
+	const aiEnabled = useAssistantAvailability();
 	const [quotedHtml, setQuotedHtml] = useState<string | null>(null);
 	const [attachments, setAttachments] = useState<ComposeAttachment[]>([]);
 	// Attachments the draft already holds server-side (a forwarded message's files).
@@ -1005,12 +1010,16 @@ export function ComposeForm({
 						/>
 					</div>
 				)}
+				{aiOpen && selectedMailbox && (
+					<AiWritePanel mailboxId={selectedMailbox.id} subject={subject} to={to.join(", ")} html={html} quotedHtml={quotedHtml} onWrite={setHtml} onClose={() => setAiOpen(false)} />
+				)}
 				<Label htmlFor={`${mode}-text`} className="sr-only">{t("compose.body")}</Label>
 				<RichTextEditor
 					id={`${mode}-text`}
 					value={html}
 					onChange={setHtml}
 					quotedHtml={quotedHtml}
+					trustedImages={signatureImageUrls(selectedMailbox?.signature)}
 					disabled={loadingDraft}
 					placeholder={t("compose.bodyPlaceholder")}
 					footerContent={attachmentContent}
@@ -1041,6 +1050,11 @@ export function ComposeForm({
 									}}
 								/>
 							</div>
+							{aiEnabled && (
+								<button type="button" aria-pressed={aiOpen} disabled={loading || loadingDraft} onClick={() => setAiOpen((current) => !current)} title={t("compose.ai.button")} aria-label={t("compose.ai.button")} className="ml-1 h-7 shrink-0 rounded-md bg-blue-50 px-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:opacity-50 max-md:h-10 max-md:px-2.5">
+									IA
+								</button>
+							)}
 						</div>
 					}
 					toolbarEnd={

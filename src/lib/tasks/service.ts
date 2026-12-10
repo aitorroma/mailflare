@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { contacts, crmOpportunities, crmTasks, meetings } from "@/db/schema";
 import { newId } from "@/lib/ids";
 
-export type TaskInput = { title: string; dueDate?: string | null; contactId?: string | null; meetingId?: string | null; opportunityId?: string | null; priority?: "low" | "normal" | "high" };
+export type TaskInput = { title: string; dueDate?: string | null; contactId?: string | null; meetingId?: string | null; opportunityId?: string | null; priority?: "low" | "normal" | "high"; messageId?: string | null };
 
 export async function listTasks(env: CloudflareEnv, userId: string, contactId?: string | null, opportunityId?: string | null) {
 	const rows = await getDb(env)
@@ -32,7 +32,7 @@ export async function createTask(env: CloudflareEnv, userId: string, input: Task
 		if (existing) return existing.id;
 	}
 	const id = newId("tsk");
-	await db.insert(crmTasks).values({ id, userId, title, dueDate: input.dueDate || null, contactId: contact?.id ?? null, meetingId: meeting?.id ?? null, opportunityId: deal?.id ?? null, priority: input.priority ?? "normal" });
+	await db.insert(crmTasks).values({ id, userId, title, dueDate: input.dueDate || null, contactId: contact?.id ?? null, meetingId: meeting?.id ?? null, opportunityId: deal?.id ?? null, priority: input.priority ?? "normal", messageId: input.messageId ?? null });
 	return id;
 }
 

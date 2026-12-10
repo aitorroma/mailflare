@@ -50,6 +50,7 @@ export function RichTextEditor({
 	toolbarEnd,
 	footerContent,
 	bodyEndContent,
+	trustedImages = "",
 }: RichTextEditorProps) {
 	const { t } = useLanguage();
 	const editorRef = useRef<HTMLDivElement | null>(null);
@@ -61,14 +62,16 @@ export function RichTextEditor({
 	const lastEmitted = useRef<string | null>(null);
 
 	// Keep the DOM in step with the value without resetting the caret on every keystroke.
+	const appliedImages = useRef(trustedImages);
 	useEffect(() => {
 		const element = editorRef.current;
 		if (!element) return;
-		if (lastEmitted.current !== null && value === lastEmitted.current) return;
-		const safeValue = sanitizeEditorHtml(value);
+		if (lastEmitted.current !== null && value === lastEmitted.current && appliedImages.current === trustedImages) return;
+		appliedImages.current = trustedImages;
+		const safeValue = sanitizeEditorHtml(value, new Set(trustedImages.split("\n").filter(Boolean)));
 		if (element.innerHTML !== safeValue) element.innerHTML = safeValue;
 		lastEmitted.current = null;
-	}, [value]);
+	}, [value, trustedImages]);
 
 	useEffect(() => {
 		function refresh() {

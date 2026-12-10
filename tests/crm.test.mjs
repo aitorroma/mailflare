@@ -10,13 +10,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-crm-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
-	entryPoints: { service: join(root, "src/lib/crm/service.ts"), tools: join(root, "src/lib/crm/tools.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
+	entryPoints: { service: join(root, "src/lib/crm/service.ts"), tools: join(root, "src/lib/crm/tools.ts"), email: join(root, "src/lib/crm/from-email.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
 	outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22",
 	tsconfig: join(root, "tsconfig.json"), external: ["better-sqlite3", "drizzle-orm", "drizzle-orm/*", "cloudflare:*", "nanoid"], logLevel: "silent",
 });
 const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
 const crm = await load("service");
 const tools = await load("tools");
+const fromEmail = await load("email");
 const { formatPersonName, contactLabel } = await load("names");
 const { SqliteDatabase } = await load("database");
 const { applyMigrations } = await load("migrate");
@@ -81,6 +82,26 @@ test("opportunities move through a pipeline, keep their history and stay with th
 	await run("me", "crm_create_task", { title: "Enviar propuesta", opportunityId: made.opportunityId });
 	assert.deepEqual((await run("me", "crm_list_tasks", {})).tasks.map((task) => [task.title, task.opportunity]), [["Enviar propuesta", "ToBeIT"]]);
 	await crm.deleteOpportunity(env, "me", made.opportunityId);
+
+	// From an email: an opportunity or a task about its sender, linked back to it.
+	await insert("domains", { id: "d1", user_id: "me", hostname: "example.com" });
+	await insert("mailboxes", { id: "mb", user_id: "me", domain_id: "d1", local_part: "me" });
+	await insert("messages", { id: "m3", user_id: "me", mailbox_id: "mb", direction: "inbound", status: "received", from_addr: "Leo <leo@globex.example>", to_addr: "me@example.com", subject: "RE: Precios" });
+	const me = { id: "me", role: "user" };
+	const context = await fromEmail.emailContext(env, me, "m3");
+	assert.deepEqual([context.email, context.company, context.subject], ["leo@globex.example", "Globex", "Precios"]);
+	const fromMail = await fromEmail.applyEmailAction(env, me, "m3", { action: "deal", title: "Globex", company: "Globex", amount: 5000 });
+	const saved = await crm.getOpportunity(env, "me", fromMail.opportunityId);
+	assert.deepEqual(saved.emails.map((mail) => mail.id), ["m3"]);
+	await fromEmail.applyEmailAction(env, me, "m3", { action: "task", title: "Responder", opportunityId: fromMail.opportunityId });
+	const linked = await DB.prepare("select message_id, opportunity_id from crm_tasks where title = 'Responder'").first();
+	assert.deepEqual([linked.message_id, linked.opportunity_id], ["m3", fromMail.opportunityId]);
+	assert.equal(await fromEmail.emailContext(env, { id: "you", role: "user" }, "m3"), null);
+	await crm.deleteOpportunity(env, "me", fromMail.opportunityId);
+
+	// Mail in a mailbox the user cannot read gives nothing away and creates nothing.
+	assert.equal(await fromEmail.emailContext(env, { id: "you", role: "user" }, "nope"), null);
+	assert.equal(await fromEmail.applyEmailAction(env, { id: "you", role: "user" }, "nope", { action: "deal", title: "x" }), null);
 
 	// A stage that still holds opportunities cannot be removed.
 	const kept = first.stages.filter((stage) => stage.id !== won);

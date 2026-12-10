@@ -20,6 +20,8 @@ export type RichTextEditorProps = {
 	footerContent?: React.ReactNode;
 	/** Shown at the end of the message, after the editable area and the quoted text, inside the scrolling body. */
 	bodyEndContent?: React.ReactNode;
+	/** Image addresses, one per line, that the editor may load: those of the user's own signature. */
+	trustedImages?: string;
 };
 
 export type ToolbarCommand = {

@@ -68,6 +68,18 @@ function signatureBlock(signature: string | null | undefined): string {
 }
 
 /** Swap or append the mailbox signature, mirroring the plain-text behaviour. */
+/** The web addresses of a signature's images, one per line. */
+export function signatureImageUrls(signature: string | null | undefined): string {
+	return [...(signature ?? "").matchAll(/<img\b[^>]*?\ssrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi)].flatMap((match) => {
+		try { return [new URL(match[1].replace(/&amp;/g, "&")).href]; } catch { return []; }
+	}).join("\n");
+}
+
+export function splitSignatureHtml(html: string): { body: string; signature: string } {
+	const index = html.indexOf(`<div ${SIGNATURE_ATTRIBUTE}`);
+	return index < 0 ? { body: html, signature: "" } : { body: html.slice(0, index), signature: html.slice(index) };
+}
+
 export function applyMailboxSignatureHtml(
 	html: string,
 	previousSignature: string | null | undefined,

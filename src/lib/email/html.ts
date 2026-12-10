@@ -8,6 +8,8 @@ type Options = SanitizeEmailHtmlOptions & {
 	allowRemote?: boolean;
 	reader?: boolean;
 	editor?: boolean;
+	/** Remote addresses that load even though the rest is blocked: the user's own signature images. */
+	allowedUrls?: ReadonlySet<string>;
 };
 
 type MailDocument = { template: HTMLTemplateElement; rootTag: string; bodyTag: string; needsWrapper: boolean };
@@ -237,7 +239,7 @@ export function prepareEmailHtml(source: string, options: Options = {}) {
 			const url = new URL(value, base || "https://invalid.invalid/");
 			if (!["http:", "https:"].includes(url.protocol) || url.hostname === "invalid.invalid") return null;
 			hasRemote = true;
-			return options.allowRemote || (options.forOutgoing && !options.editor) ? url.href : null;
+			return options.allowRemote || options.allowedUrls?.has(url.href) || (options.forOutgoing && !options.editor) ? url.href : null;
 		} catch { return null; }
 	};
 	const root = template.content.querySelector<HTMLDivElement>(rootTag)!;
@@ -355,6 +357,6 @@ export function sanitizeEmailHtml(html: string | null, options: SanitizeEmailHtm
 	return prepareEmailHtml(html, options).html;
 }
 
-export function sanitizeEditorHtml(html: string): string {
-	return prepareEmailHtml(html, { editor: true }).html;
+export function sanitizeEditorHtml(html: string, allowedUrls?: ReadonlySet<string>): string {
+	return prepareEmailHtml(html, { editor: true, allowedUrls }).html;
 }
