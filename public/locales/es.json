@@ -3509,5 +3509,12 @@
 	"apiKeys.mcpCrmRead.label": "Leer el CRM",
 	"apiKeys.mcpCrmRead.description": "Oportunidades, su historial y tus tareas.",
 	"apiKeys.mcpCrmWrite.label": "Modificar el CRM",
-	"apiKeys.mcpCrmWrite.description": "Crear y editar oportunidades, notas y tareas. No puede borrar."
+	"apiKeys.mcpCrmWrite.description": "Crear y editar oportunidades, notas y tareas. No puede borrar.",
+	"contacts.filter.name": "A–Z",
+	"contacts.filter.recent": "Recientes",
+	"contacts.filter.blocked": "Bloqueados",
+	"contacts.more": "Cargar más",
+	"contacts.choose": "Elige un contacto para ver sus oportunidades y correos.",
+	"contacts.copy": "Copiar dirección",
+	"contacts.copied": "Copiado"
 }

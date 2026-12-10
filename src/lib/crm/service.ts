@@ -298,6 +298,12 @@ export async function savePipeline(env: CloudflareEnv, userId: string, id: strin
 	return "ok";
 }
 
+export async function getContactActivity(env: CloudflareEnv, userId: string, contactId: string) {
+	const [person] = await getDb(env).select({ id: contacts.id, email: contacts.email, displayName: contacts.displayName }).from(contacts).where(own(contacts, userId, contactId)).limit(1);
+	if (!person) return null;
+	return { opportunities: await listOpportunities(env, userId, person.id), emails: (await mailWith(env, userId, [person])).slice(0, 20) };
+}
+
 /** Short list to link things to an opportunity. */
 export async function listOpportunities(env: CloudflareEnv, userId: string, contactId?: string | null) {
 	await ensurePipeline(env, userId);

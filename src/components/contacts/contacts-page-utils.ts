@@ -5,10 +5,11 @@ import type {
 	ContactsListResponse,
 } from "./contacts-page-types";
 
-export const CONTACTS_QUERY_LIMIT = 500;
+export const CONTACTS_PAGE_SIZE = 100;
 
-export async function fetchContacts(mailboxId: string, query: string): Promise<ContactListItem[]> {
-	const params = new URLSearchParams({ mailboxId, limit: String(CONTACTS_QUERY_LIMIT) });
+export async function fetchContacts(mailboxId: string, query: string, options: { offset: number; sort: "name" | "recent"; blocked: boolean }): Promise<ContactListItem[]> {
+	const params = new URLSearchParams({ mailboxId, limit: String(CONTACTS_PAGE_SIZE), offset: String(options.offset), sort: options.sort });
+	if (options.blocked) params.set("blocked", "1");
 	if (query.trim()) params.set("q", query.trim());
 	const response = await authFetch(`/api/contacts?${params.toString()}`);
 	const data = (await response.json()) as ContactsListResponse;
@@ -53,7 +54,3 @@ export async function deleteContact(mailboxId: string, address: string): Promise
 		throw new Error(data.error ?? "Unable to delete contact");
 	}
 }
-
-/** Shared by the header and rows so the columns line up. */
-export const CONTACT_COLUMNS =
-	"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_auto]";

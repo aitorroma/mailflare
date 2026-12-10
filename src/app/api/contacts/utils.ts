@@ -42,9 +42,10 @@ export async function getContactDetailsData(db: Db, userId: string, email: strin
 	}
 }
 
-export async function listContacts(db: Db, input: { userId: string; query: string; limit: number }) {
+export async function listContacts(db: Db, input: { userId: string; query: string; limit: number; offset?: number; sort?: "name" | "recent"; blocked?: boolean }) {
 	const pattern = `%${escapeLike(input.query)}%`;
 	const conditions = [eq(contacts.userId, input.userId)];
+	if (input.blocked) conditions.push(eq(contacts.blocked, true));
 	if (input.query) {
 		conditions.push(
 			or(
@@ -59,10 +60,11 @@ export async function listContacts(db: Db, input: { userId: string; query: strin
 		.where(and(...conditions))
 		// Name-less contacts sort by address; lower() keeps ordering consistent across dialects.
 		.orderBy(
-			asc(sql`lower(coalesce(${contacts.displayName}, ${contacts.email}))`),
+			...(input.sort === "recent" ? [sql`${contacts.lastSeenAt} desc`] : [asc(sql`lower(coalesce(${contacts.displayName}, ${contacts.email}))`)]),
 			asc(contacts.email),
 		)
-		.limit(input.limit);
+		.limit(input.limit)
+		.offset(input.offset ?? 0);
 }
 
 /**

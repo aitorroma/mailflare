@@ -39,12 +39,3 @@ export type ContactDeleteDialogProps = {
 	onOpenChange: (open: boolean) => void;
 	onDeleted: (contact: ContactListItem) => void;
 };
-
-export type ContactRowProps = {
-	mailboxId: string;
-	contact: ContactListItem;
-	onEmail: (contact: ContactListItem) => void;
-	onEdit: (contact: ContactListItem) => void;
-	onDelete: (contact: ContactListItem) => void;
-	onCrm: (contact: ContactListItem) => void;
-};

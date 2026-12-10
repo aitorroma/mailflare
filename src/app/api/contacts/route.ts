@@ -41,6 +41,9 @@ export async function GET(request: Request) {
 			userId: access.mailbox.userId,
 			query: (url.searchParams.get("q") ?? "").trim(),
 			limit: ownerOnly ? CONTACTS_LIST_MAX_LIMIT : limit,
+			offset: ownerOnly ? 0 : Math.max(0, Math.floor(Number(url.searchParams.get("offset")) || 0)),
+			sort: url.searchParams.get("sort") === "recent" ? "recent" : "name",
+			blocked: url.searchParams.get("blocked") === "1",
 		});
 		if (ownerOnly) {
 			const seen = await addressesSeenInMailbox(db, access.mailbox.id, rows.map((contact) => contact.email), user.id);
