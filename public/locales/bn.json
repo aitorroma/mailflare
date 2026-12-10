@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "স্থায়ী ডেলিভারি ব্যর্থতা",
 	"deliverability.reason.complaint": "স্প্যাম অভিযোগ",
 	"deliverability.reason.manual": "অ্যাডমিন যোগ করেছেন",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "ফেরত আসা বাউন্স বার্তা",

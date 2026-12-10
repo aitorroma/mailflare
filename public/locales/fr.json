@@ -2881,6 +2881,7 @@
 	"deliverability.reason.hard_bounce": "Échec de livraison définitif",
 	"deliverability.reason.complaint": "Plainte pour spam",
 	"deliverability.reason.manual": "Ajoutée par un administrateur",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Message de rebond renvoyé",

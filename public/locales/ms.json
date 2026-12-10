@@ -2851,6 +2851,7 @@
 	"deliverability.reason.hard_bounce": "Lantun balik tegar (kegagalan penghantaran kekal)",
 	"deliverability.reason.complaint": "Aduan spam",
 	"deliverability.reason.manual": "Ditambah oleh pentadbir",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Mesej lantun balik yang dikembalikan",

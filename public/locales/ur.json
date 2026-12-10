@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "مستقل ڈیلیوری ناکامی",
 	"deliverability.reason.complaint": "سپیم کی شکایت",
 	"deliverability.reason.manual": "منتظم نے شامل کیا",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "واپس آیا ہوا باؤنس پیغام",

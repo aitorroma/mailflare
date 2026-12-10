@@ -3,13 +3,32 @@ import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import { mailgunTarget, readMailgunEnv, readMailgunProxy, type MailgunConfig, type MailgunSettings } from "@/lib/email/mailgun";
 
-async function readStored(env: CloudflareEnv): Promise<MailgunSettings | null> {
+/** Bounce and complaint reporting: our endpoint, the account's webhook signing key and the domains that call it. */
+export type MailgunFeed = { url: string; signingKey: string; domains: string[]; connected: boolean };
+type Stored = Partial<MailgunSettings> & { feed?: MailgunFeed };
+
+async function readRow(env: CloudflareEnv): Promise<Stored | null> {
 	const [row] = await getDb(env).select({ mailgunConfig: appSettings.mailgunConfig }).from(appSettings).where(eq(appSettings.id, "default")).limit(1);
 	if (!row?.mailgunConfig) return null;
-	try {
-		const stored = JSON.parse(row.mailgunConfig) as Partial<MailgunSettings>;
-		return stored.apiKey ? { apiKey: stored.apiKey, region: stored.region === "eu" ? "eu" : "us", webhookUrl: stored.webhookUrl || undefined } : null;
-	} catch { return null; }
+	try { return JSON.parse(row.mailgunConfig) as Stored; } catch { return null; }
+}
+
+async function writeRow(env: CloudflareEnv, stored: Stored): Promise<void> {
+	const values = { mailgunConfig: JSON.stringify(stored), updatedAt: new Date() };
+	await getDb(env).insert(appSettings).values({ id: "default", ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
+}
+
+export async function getMailgunFeed(env: CloudflareEnv): Promise<MailgunFeed | null> {
+	try { return (await readRow(env))?.feed ?? null; } catch { return null; }
+}
+
+export async function saveMailgunFeed(env: CloudflareEnv, feed: MailgunFeed | null): Promise<void> {
+	await writeRow(env, { ...await readRow(env), feed: feed ?? undefined });
+}
+
+async function readStored(env: CloudflareEnv): Promise<MailgunSettings | null> {
+	const stored = await readRow(env);
+	return stored?.apiKey ? { apiKey: stored.apiKey, region: stored.region === "eu" ? "eu" : "us", webhookUrl: stored.webhookUrl || undefined } : null;
 }
 
 /** The MAILGUN_* variables, falling back to the saved settings. */
@@ -42,8 +61,7 @@ export async function getMailgunKeyStatus(env: CloudflareEnv) {
 }
 
 export async function saveMailgunSettings(env: CloudflareEnv, settings: MailgunSettings): Promise<void> {
-	const values = { mailgunConfig: JSON.stringify(settings), updatedAt: new Date() };
-	await getDb(env).insert(appSettings).values({ id: "default", ...values }).onConflictDoUpdate({ target: appSettings.id, set: values });
+	await writeRow(env, { ...settings, feed: (await readRow(env))?.feed });
 }
 
 export async function clearMailgunSettings(env: CloudflareEnv): Promise<void> {

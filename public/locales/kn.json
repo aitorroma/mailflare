@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "ಹಾರ್ಡ್ ಬೌನ್ಸ್ (ಶಾಶ್ವತ ವಿತರಣಾ ವೈಫಲ್ಯ)",
 	"deliverability.reason.complaint": "ಸ್ಪ್ಯಾಮ್ ದೂರು",
 	"deliverability.reason.manual": "ನಿರ್ವಾಹಕರು ಸೇರಿಸಿದ್ದಾರೆ",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "ಹಿಂತಿರುಗಿದ ಬೌನ್ಸ್ ಸಂದೇಶ",

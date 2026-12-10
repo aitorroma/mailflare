@@ -2944,6 +2944,7 @@
 	"deliverability.reason.hard_bounce": "فشل تسليم دائم",
 	"deliverability.reason.complaint": "شكوى بريد عشوائي",
 	"deliverability.reason.manual": "أضافه مسؤول",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "رسالة ارتداد مُعادة",

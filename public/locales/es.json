@@ -2881,6 +2881,7 @@
 	"deliverability.reason.hard_bounce": "Rebote permanente",
 	"deliverability.reason.complaint": "Queja de spam",
 	"deliverability.reason.manual": "Añadida por un administrador",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Mensaje de rebote devuelto",

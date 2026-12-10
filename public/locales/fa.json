@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "شکست دائمی در تحویل",
 	"deliverability.reason.complaint": "شکایت هرزنامه",
 	"deliverability.reason.manual": "افزوده‌شده توسط مدیر",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "پیام برگشتی بازگشتی",

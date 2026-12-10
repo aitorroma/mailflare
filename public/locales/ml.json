@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "ഹാർഡ് ബൗൺസ് (സ്ഥിരമായ ഡെലിവറി പരാജയം)",
 	"deliverability.reason.complaint": "സ്പാം പരാതി",
 	"deliverability.reason.manual": "അഡ്മിനിസ്ട്രേറ്റർ ചേർത്തത്",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "തിരികെ വന്ന ബൗൺസ് സന്ദേശം",

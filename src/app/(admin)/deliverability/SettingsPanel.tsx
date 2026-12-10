@@ -28,6 +28,7 @@ export function SettingsPanel({ settings, onChange }: Props) {
 	}
 
 	const feeds = [
+		{ id: "mailgun" as const, label: "Mailgun", connected: settings.feeds.mailgun },
 		{ id: "resend" as const, label: "Resend", connected: settings.feeds.resend },
 		{ id: "ses" as const, label: "Amazon SES", connected: !!settings.feeds.ses },
 	];

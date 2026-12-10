@@ -2851,6 +2851,7 @@
 	"deliverability.reason.hard_bounce": "영구 반송(하드 바운스)",
 	"deliverability.reason.complaint": "스팸 신고",
 	"deliverability.reason.manual": "관리자가 추가함",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "반송된 메시지",

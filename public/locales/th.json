@@ -2851,6 +2851,7 @@
 	"deliverability.reason.hard_bounce": "ส่งไม่สำเร็จถาวร",
 	"deliverability.reason.complaint": "ร้องเรียนว่าเป็นสแปม",
 	"deliverability.reason.manual": "เพิ่มโดยผู้ดูแลระบบ",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "ข้อความตีกลับที่ส่งคืนมา",

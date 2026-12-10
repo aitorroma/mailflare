@@ -13,6 +13,8 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
 	entryPoints: {
 		events: join(root, "src/lib/deliverability/provider-events.ts"),
+		feed: join(root, "src/lib/deliverability/mailgun-feed.ts"),
+		settings: join(root, "src/lib/email/mailgun-settings.ts"),
 		database: join(root, "server/runtime/sqlite-database.ts"),
 		migrate: join(root, "server/runtime/migrate.ts"),
 	},
@@ -183,4 +185,78 @@ test("ses: without feed state the endpoint refuses everything", async (t) => {
 	const { env, raw } = await createFixture(t);
 	raw.prepare("UPDATE app_settings SET ses_feedback = NULL").run();
 	assert.equal((await events.processSesFeedback(env, { token: TOKEN, body: notification(sesBounce) }, accept)).status, 403);
+});
+
+const MAILGUN_KEY = "mailgun-signing-key";
+const feedUrl = "https://mail.example.com/api/provider-events/mailgun";
+
+async function mailgunFixture(t, mode = "record") {
+	const fixture = await createFixture(t, mode);
+	fixture.raw.prepare("UPDATE app_settings SET mailgun_config = ? WHERE id = 'default'")
+		.run(JSON.stringify({ apiKey: "k", region: "eu", feed: { url: feedUrl, signingKey: MAILGUN_KEY, domains: ["example.com"], connected: true } }));
+	return fixture;
+}
+
+function mailgunBody(data, { token = "token1", timestamp = String(Math.floor(Date.now() / 1000)), key = MAILGUN_KEY } = {}) {
+	const signature = createHmac("sha256", key).update(timestamp + token).digest("hex");
+	return JSON.stringify({ signature: { timestamp, token, signature }, "event-data": data });
+}
+const mailgunBounce = { event: "failed", severity: "permanent", reason: "bounce", recipient: "anna@example.org", message: { headers: { from: "Kevin <kevin@example.com>" } }, "delivery-status": { "enhanced-code": "5.1.1", message: "no such user" } };
+
+test("mailgun: a signed permanent failure and a complaint are recorded once each", async (t) => {
+	const { env, rows } = await mailgunFixture(t);
+	assert.equal((await events.processMailgunEvent(env, mailgunBody(mailgunBounce))).status, 200);
+	assert.equal((await events.processMailgunEvent(env, mailgunBody(mailgunBounce))).status, 200);
+	await events.processMailgunEvent(env, mailgunBody({ ...mailgunBounce, event: "complained", recipient: "bea@example.org" }, { token: "token2" }));
+	assert.deepEqual(rows(), [
+		{ domain_id: "d1", email: "anna@example.org", reason: "hard_bounce", source: "mailgun", event_count: 1 },
+		{ domain_id: "d1", email: "bea@example.org", reason: "complaint", source: "mailgun", event_count: 1 },
+	]);
+});
+
+test("mailgun: wrong key, missing signature, old events and a missing setup record nothing", async (t) => {
+	const { env, rows, raw } = await mailgunFixture(t);
+	assert.equal((await events.processMailgunEvent(env, mailgunBody(mailgunBounce, { key: "other" }))).status, 401);
+	assert.equal((await events.processMailgunEvent(env, JSON.stringify({ "event-data": mailgunBounce }))).status, 401);
+	assert.equal((await events.processMailgunEvent(env, mailgunBody(mailgunBounce, { timestamp: "1000" }))).status, 406);
+	raw.prepare("UPDATE app_settings SET mailgun_config = NULL").run();
+	assert.equal((await events.processMailgunEvent(env, mailgunBody(mailgunBounce))).status, 503);
+	assert.deepEqual(rows(), []);
+});
+
+test("mailgun: temporary failures, policy refusals and unsubscribes suppress nobody", async (t) => {
+	const { env, rows } = await mailgunFixture(t);
+	let n = 0;
+	for (const data of [
+		{ ...mailgunBounce, severity: "temporary" },
+		{ ...mailgunBounce, "delivery-status": { "enhanced-code": "5.7.1" } },
+		{ ...mailgunBounce, reason: "suppress-unsubscribe" },
+		{ ...mailgunBounce, reason: "old" },
+		{ ...mailgunBounce, event: "delivered" },
+	]) assert.equal((await events.processMailgunEvent(env, mailgunBody(data, { token: `n${n += 1}` }))).status, 200);
+	assert.deepEqual(rows(), []);
+});
+
+test("mailgun: connecting keeps other webhooks, and saving the key again keeps the connection", async (t) => {
+	const feed = await load("feed");
+	const settings = await load("settings");
+	const { env, raw } = await createFixture(t);
+	raw.prepare("UPDATE domains SET sending_provider = 'mailgun'").run();
+	await settings.saveMailgunSettings(env, { apiKey: "k", region: "eu" });
+	const hooks = { permanent_fail: ["https://other.example/hook"], complained: [] };
+	t.mock.method(globalThis, "fetch", async (url, init) => {
+		const path = new URL(url).pathname;
+		if (path === "/v5/accounts/http_signing_key") return Response.json({ http_signing_key: MAILGUN_KEY });
+		const name = path.split("/webhooks")[1].slice(1) || init.body.get("id");
+		if (init.method === "GET") return hooks[name].length ? Response.json({ webhook: { urls: hooks[name] } }) : Response.json({ message: "not found" }, { status: 404 });
+		hooks[name] = init.method === "DELETE" ? [] : init.body.getAll("url");
+		return Response.json({ message: "ok" });
+	});
+	await feed.setupMailgunFeed(env, "https://mail.example.com");
+	assert.deepEqual(hooks, { permanent_fail: ["https://other.example/hook", feedUrl], complained: [feedUrl] });
+	await settings.saveMailgunSettings(env, { apiKey: "k2", region: "eu" });
+	assert.equal((await settings.getMailgunFeed(env)).connected, true);
+	await feed.removeMailgunFeed(env);
+	assert.deepEqual(hooks, { permanent_fail: ["https://other.example/hook"], complained: [] });
+	assert.equal(await settings.getMailgunFeed(env), null);
 });

@@ -2,7 +2,8 @@ import { createDnsRecord, listDnsRecords, updateDnsRecord } from "@/lib/cloudfla
 import { isManualZone } from "@/lib/domains/provision";
 import { isSpf, mergeSpf, sendingDnsRecords, spfCovers, unquoteTxt, type MailgunDnsRecord } from "@/lib/domains/mailgun-records";
 import { mailgunRequest, type MailgunSettings } from "@/lib/email/mailgun";
-import { requireMailgunSettings } from "@/lib/email/mailgun-settings";
+import { getMailgunFeed, requireMailgunSettings, saveMailgunFeed } from "@/lib/email/mailgun-settings";
+import { addWebhookUrl, FEED_EVENTS, webhookUrls } from "@/lib/email/mailgun-webhooks";
 import type { MailgunDomainView } from "@/lib/domains/mailgun-domain-types";
 import type { DomainRow } from "@/lib/domains/types";
 
@@ -73,14 +74,23 @@ export async function getMailgunDomainView(env: CloudflareEnv, domain: DomainRow
 	return toView(env, domain, await findDomain(await requireMailgunSettings(env), domain.hostname));
 }
 
-/** Adds the permanent-failure webhook when the domain has none; an existing one is left as it is. */
-async function ensureWebhook(settings: MailgunSettings, hostname: string): Promise<string | undefined> {
-	if (!settings.webhookUrl) return undefined;
-	const base = `/v3/domains/${encodeURIComponent(hostname)}/webhooks`;
-	const existing = await mailgunRequest(settings, "GET", `${base}/permanent_fail`);
-	if (existing.ok) return undefined;
-	const created = await mailgunRequest(settings, "POST", base, { id: "permanent_fail", url: settings.webhookUrl });
-	return created.ok ? undefined : `Mailgun webhook: ${created.data?.message ?? `request failed (${created.status})`}`;
+/** Adds the user's permanent-failure webhook unless the domain already has one of their own; then the app's reporting hooks. */
+async function ensureWebhook(env: CloudflareEnv, settings: MailgunSettings, hostname: string): Promise<string | undefined> {
+	const feed = await getMailgunFeed(env);
+	const warnings: string[] = [];
+	try {
+		if (settings.webhookUrl) {
+			const urls = await webhookUrls(settings, hostname, "permanent_fail");
+			if (!urls.some((url) => url !== feed?.url)) await addWebhookUrl(settings, hostname, "permanent_fail", settings.webhookUrl);
+		}
+		if (feed?.connected) {
+			for (const event of FEED_EVENTS) await addWebhookUrl(settings, hostname, event, feed.url);
+			if (!feed.domains.includes(hostname)) await saveMailgunFeed(env, { ...feed, domains: [...feed.domains, hostname] });
+		}
+	} catch (error) {
+		warnings.push(error instanceof Error ? error.message : String(error));
+	}
+	return warnings.join(" ") || undefined;
 }
 
 /**
@@ -106,7 +116,7 @@ export async function setupMailgunDomain(env: CloudflareEnv, domain: DomainRow):
 		for (const record of sendingDnsRecords(found.sending_dns_records)) warnings.push(await publishRecord(env, domain.zoneId, record));
 	}
 	await mailgunRequest(settings, "PUT", `${domainPath(domain.hostname)}/verify`);
-	warnings.push(await ensureWebhook(settings, domain.hostname));
+	warnings.push(await ensureWebhook(env, settings, domain.hostname));
 	return { ...(await toView(env, domain, await findDomain(settings, domain.hostname))), warning: warnings.filter(Boolean).join(" ") || undefined };
 }
 
@@ -116,7 +126,7 @@ export async function verifyMailgunDomain(env: CloudflareEnv, domain: DomainRow)
 	if (await findDomain(settings, domain.hostname)) {
 		await mailgunRequest(settings, "PUT", `${domainPath(domain.hostname)}/verify`);
 		// A domain that already existed in Mailgun may not have it yet.
-		warning = await ensureWebhook(settings, domain.hostname);
+		warning = await ensureWebhook(env, settings, domain.hostname);
 	}
 	return { ...(await toView(env, domain, await findDomain(settings, domain.hostname))), warning };
 }

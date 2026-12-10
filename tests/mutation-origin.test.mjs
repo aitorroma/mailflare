@@ -96,6 +96,7 @@ const EXEMPT = {
 	"internal/queue/[name]/route.ts": "QStash-signed queue delivery, Vercel only",
 	"queues/route.ts": "Vercel Queues delivery to a private function, Vercel only",
 	"inbound/ses/route.ts": "SNS endpoint guarded by a secret URL token",
+	"provider-events/mailgun/route.ts": "HMAC-signed provider webhook (bounce and complaint events)",
 	"provider-events/resend/route.ts": "Svix-signed provider webhook (bounce and complaint events)",
 	"provider-events/ses/route.ts": "SNS endpoint guarded by a secret URL token and the SNS signature",
 	"public/booking/[eventId]/route.ts": "public booking form, designed to be posted from external pages",

@@ -2837,6 +2837,7 @@
 	"deliverability.reason.hard_bounce": "永久投递失败",
 	"deliverability.reason.complaint": "垃圾邮件投诉",
 	"deliverability.reason.manual": "由管理员添加",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "退回的退信邮件",

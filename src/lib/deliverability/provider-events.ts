@@ -4,11 +4,12 @@ import { appSettings } from "@/db/schema";
 import { safeEqual, type SnsEnvelope } from "@/lib/aws/ses-notification";
 import { verifySnsSignature } from "@/lib/aws/sns-signature";
 import { verifySvixSignature } from "@/lib/email/svix";
+import { getMailgunFeed } from "@/lib/email/mailgun-settings";
 import { getSesFeedState } from "./ses-feed";
 import { getSuppressionMode, recordSuppressionEvents } from "./suppression";
-import { mapResendEvent, mapSesNotification } from "./suppression-utils";
+import { mapMailgunEvent, mapResendEvent, mapSesNotification } from "./suppression-utils";
 
-/** Bounce and complaint events are a few KB; anything bigger is not from Resend or SNS. */
+/** Bounce and complaint events are a few KB; anything bigger is not from Resend, Mailgun or SNS. */
 export const MAX_EVENT_BYTES = 256 * 1024;
 
 export type EventResult = { status: number; body: Record<string, unknown> };
@@ -90,5 +91,43 @@ export async function processSesFeedback(
 	const mapped = mapSesNotification(envelope.Message ?? "");
 	const recorded = mapped ? await recordSuppressionEvents(env, { sender: mapped.sender, source: "ses", entries: mapped.entries }) : 0;
 	if (seen) await env.BUCKET.put(seen, new Uint8Array(0));
+	return { status: 200, body: { recorded } };
+}
+
+/** Replay markers for handled Mailgun events; an event older than the markers are kept is refused. */
+export const MAILGUN_EVENT_MARKER_PREFIX = "provider-events/mailgun/";
+const MAILGUN_MAX_EVENT_AGE_SECONDS = 3 * 24 * 60 * 60;
+
+async function hmacHex(key: string, value: string): Promise<string> {
+	const encoder = new TextEncoder();
+	const imported = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+	return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", imported, encoder.encode(value))), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Mailgun `permanent_fail` and `complained`. The signature is HMAC-SHA256 of timestamp + token with the account's
+ * webhook signing key; the token is remembered once handled, so a captured request counts only once.
+ */
+export async function processMailgunEvent(env: CloudflareEnv, body: string, now = Date.now()): Promise<EventResult> {
+	const feed = await getMailgunFeed(env);
+	if (!feed) return { status: 503, body: { error: "Mailgun bounce events are not set up" } };
+	if (bytes(body) > MAX_EVENT_BYTES) return { status: 413, body: { error: "Body too large" } };
+	let event: { signature?: { timestamp?: unknown; token?: unknown; signature?: unknown }; "event-data"?: unknown };
+	try { event = JSON.parse(body); } catch { return { status: 400, body: { error: "Invalid body" } }; }
+	const { timestamp, token, signature } = event?.signature ?? {};
+	if (typeof timestamp !== "string" || typeof token !== "string" || typeof signature !== "string"
+		|| !safeEqual(signature, await hmacHex(feed.signingKey, timestamp + token))) {
+		return { status: 401, body: { error: "Invalid signature" } };
+	}
+	// 406 tells Mailgun not to retry.
+	if (!(now / 1000 - Number(timestamp) <= MAILGUN_MAX_EVENT_AGE_SECONDS)) return { status: 406, body: { error: "Event too old" } };
+
+	if (await getSuppressionMode(env) === "off") return { status: 200, body: { recorded: 0 } };
+
+	const seen = markerKey(MAILGUN_EVENT_MARKER_PREFIX, token);
+	if (await env.BUCKET.head(seen)) return { status: 200, body: { ignored: "Already processed" } };
+	const mapped = mapMailgunEvent(event["event-data"]);
+	const recorded = mapped ? await recordSuppressionEvents(env, { sender: mapped.sender, source: "mailgun", entries: mapped.entries }) : 0;
+	await env.BUCKET.put(seen, new Uint8Array(0));
 	return { status: 200, body: { recorded } };
 }

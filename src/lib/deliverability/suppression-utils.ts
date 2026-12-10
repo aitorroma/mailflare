@@ -2,7 +2,7 @@ import { getEmailAddress, normalizeEmailAddress, splitEmailAddressList } from "@
 
 export type SuppressionMode = "off" | "record" | "enforce";
 export type SuppressionReason = "hard_bounce" | "complaint" | "manual";
-export type SuppressionSource = "resend" | "ses" | "dsn" | "admin";
+export type SuppressionSource = "resend" | "ses" | "mailgun" | "dsn" | "admin";
 /**
  * What a provider event can add: manual entries come from the admin UI only. `unconfirmed` entries are
  * stored but not enforced (see `recordSuppression`); an entry without the flag is enforced.
@@ -130,5 +130,33 @@ export function mapSesNotification(message: string): SuppressionEvent | null {
 			entries.push(...toEntries([recipient.emailAddress], "complaint"));
 		}
 	}
+	return entries.length ? { sender, entries } : null;
+}
+
+/**
+ * Mailgun `failed` (permanent) and `complained`, as found in `event-data`. A 5.7.x refusal is about the sender
+ * (authentication, reputation, policy), not the address, so it does not suppress anyone; neither do
+ * unsubscribes or a delivery that was given up after retries.
+ */
+export function mapMailgunEvent(data: unknown): SuppressionEvent | null {
+	if (!isObject(data)) return null;
+	const message = isObject(data.message) && isObject(data.message.headers) ? data.message.headers : {};
+	const envelope = isObject(data.envelope) ? data.envelope : {};
+	const sender = cleanAddress(message.from) ?? cleanAddress(envelope.sender);
+	if (!sender) return null;
+	if (data.event === "complained") {
+		const entries = toEntries([data.recipient], "complaint");
+		return entries.length ? { sender, entries } : null;
+	}
+	if (data.event !== "failed" || data.severity !== "permanent") return null;
+	const status = isObject(data["delivery-status"]) ? data["delivery-status"] : {};
+	const reason = typeof data.reason === "string" ? data.reason : "bounce";
+	let entries: SuppressionEntry[];
+	if (reason === "suppress-complaint") entries = toEntries([data.recipient], "complaint");
+	else if (reason === "bounce" || reason === "generic" || reason === "suppress-bounce") {
+		const code = typeof status["enhanced-code"] === "string" ? status["enhanced-code"] : "";
+		if (code.startsWith("5.7.")) return null;
+		entries = toEntries([data.recipient], "hard_bounce", truncate(status.message) ?? truncate(status.description));
+	} else return null;
 	return entries.length ? { sender, entries } : null;
 }

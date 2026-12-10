@@ -37,11 +37,11 @@ export function readMailgunEnv(env: CloudflareEnv): MailgunSettings | null {
 	return { apiKey, region: vars.MAILGUN_REGION?.trim().toLowerCase() === "eu" ? "eu" : "us", webhookUrl: vars.MAILGUN_WEBHOOK_URL?.trim() || undefined };
 }
 
-export async function mailgunRequest<T>(settings: Pick<MailgunSettings, "apiKey" | "region" | "proxy">, method: string, path: string, fields?: Record<string, string>): Promise<{ status: number; ok: boolean; data: (T & { message?: string }) | null }> {
+export async function mailgunRequest<T>(settings: Pick<MailgunSettings, "apiKey" | "region" | "proxy">, method: string, path: string, fields?: Record<string, string | string[]>): Promise<{ status: number; ok: boolean; data: (T & { message?: string }) | null }> {
 	let body: FormData | undefined;
 	if (fields) {
 		body = new FormData();
-		for (const [name, value] of Object.entries(fields)) body.append(name, value);
+		for (const [name, value] of Object.entries(fields)) for (const item of [value].flat()) body.append(name, item);
 	}
 	const target = mailgunTarget(settings.region, settings.proxy);
 	const response = await fetch(`${target.baseUrl}${path}`, { method, headers: { ...target.headers, Authorization: `Basic ${btoa(`api:${settings.apiKey}`)}` }, body });

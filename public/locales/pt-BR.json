@@ -2881,6 +2881,7 @@
 	"deliverability.reason.hard_bounce": "Devolução permanente (hard bounce)",
 	"deliverability.reason.complaint": "Denúncia de spam",
 	"deliverability.reason.manual": "Adicionado por um administrador",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Mensagem de devolução recebida",

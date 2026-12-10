@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "Harde bounce (permanente bezorgfout)",
 	"deliverability.reason.complaint": "Spamklacht",
 	"deliverability.reason.manual": "Toegevoegd door een beheerder",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Teruggekomen bouncemelding",

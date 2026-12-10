@@ -5,7 +5,7 @@ import { messages } from "@/db/schema";
 import { INBOUND_SIGNATURE_MAX_AGE_SECONDS } from "@/lib/email/intake-signature";
 import { SNS_MAX_AGE_MS } from "@/lib/aws/sns-signature";
 import { UPLOAD_PREFIX } from "@/lib/jmap/blobs";
-import { RESEND_EVENT_MARKER_PREFIX } from "@/lib/deliverability/provider-events";
+import { MAILGUN_EVENT_MARKER_PREFIX, RESEND_EVENT_MARKER_PREFIX } from "@/lib/deliverability/provider-events";
 import { sweepStaleObjects } from "@/lib/email/stale-objects";
 import { REQUEST_UPLOAD_PREFIX } from "@/lib/uploads/constants";
 
@@ -27,6 +27,7 @@ const STALE_PREFIXES: Array<{ prefix: string; maxAgeMs: number }> = [
 	{ prefix: "sns-seen/", maxAgeMs: 2 * SNS_MAX_AGE_MS + HOUR_MS },
 	// Keep Resend markers through the provider’s normal retry window.
 	{ prefix: RESEND_EVENT_MARKER_PREFIX, maxAgeMs: RESEND_MARKER_MAX_AGE_MS },
+	{ prefix: MAILGUN_EVENT_MARKER_PREFIX, maxAgeMs: RESEND_MARKER_MAX_AGE_MS },
 	// JMAP uploads an Email/set create has claimed are copied into the draft; unclaimed ones are abandoned.
 	{ prefix: `${UPLOAD_PREFIX}/`, maxAgeMs: 7 * 24 * HOUR_MS },
 	// Direct uploads (Vercel) are deleted once their request reads them; the rest were abandoned.

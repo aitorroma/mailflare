@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "Kalıcı teslim hatası",
 	"deliverability.reason.complaint": "Spam şikayeti",
 	"deliverability.reason.manual": "Yönetici tarafından eklendi",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Geri dönen ileti",

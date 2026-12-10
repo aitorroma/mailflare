@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "ਹਾਰਡ ਬਾਊਂਸ (ਸਥਾਈ ਡਿਲੀਵਰੀ ਅਸਫਲਤਾ)",
 	"deliverability.reason.complaint": "ਸਪੈਮ ਸ਼ਿਕਾਇਤ",
 	"deliverability.reason.manual": "ਪ੍ਰਸ਼ਾਸਕ ਵੱਲੋਂ ਜੋੜਿਆ ਗਿਆ",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "ਵਾਪਸ ਆਇਆ ਬਾਊਂਸ ਸੁਨੇਹਾ",

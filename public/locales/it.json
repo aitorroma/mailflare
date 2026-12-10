@@ -2881,6 +2881,7 @@
 	"deliverability.reason.hard_bounce": "Errore di recapito permanente",
 	"deliverability.reason.complaint": "Segnalazione di spam",
 	"deliverability.reason.manual": "Aggiunto da un amministratore",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Messaggio di rimbalzo restituito",

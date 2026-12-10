@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "Permanente Zustellung fehlgeschlagen",
 	"deliverability.reason.complaint": "Spam-Beschwerde",
 	"deliverability.reason.manual": "Von einem Administrator hinzugefügt",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Zurückgesendete Unzustellbarkeitsmeldung",

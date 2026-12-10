@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "Gazawar isarwa ta dindindin",
 	"deliverability.reason.complaint": "Korafin spam",
 	"deliverability.reason.manual": "Mai gudanarwa ya ƙara",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "Saƙon dawowa da aka mayar",

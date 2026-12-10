@@ -2860,6 +2860,7 @@
 	"deliverability.reason.hard_bounce": "हार्ड बाउन्स (कायमचे वितरण अपयश)",
 	"deliverability.reason.complaint": "स्पॅम तक्रार",
 	"deliverability.reason.manual": "प्रशासकाने जोडले",
+	"deliverability.source.mailgun": "Mailgun",
 	"deliverability.source.resend": "Resend",
 	"deliverability.source.ses": "Amazon SES",
 	"deliverability.source.dsn": "परत आलेला बाउन्स संदेश",
