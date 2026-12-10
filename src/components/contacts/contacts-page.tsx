@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CrmPanel } from "@/components/crm/crm-panel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, UsersRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
@@ -32,6 +34,7 @@ export function ContactsPage() {
 	const [editOpen, setEditOpen] = useState(false);
 	const [editing, setEditing] = useState<ContactListItem | null>(null);
 	const [deleting, setDeleting] = useState<ContactListItem | null>(null);
+	const [crmContact, setCrmContact] = useState<string | null>(null);
 
 	useEffect(() => {
 		const timer = setTimeout(() => setQuery(input.trim()), SEARCH_DEBOUNCE_MS);
@@ -60,6 +63,7 @@ export function ContactsPage() {
 		<div className="w-full max-w-3xl space-y-6">
 			<div className="flex items-center justify-between gap-4">
 				<h1 className="text-2xl font-medium md:text-3xl">{t("contacts.title")}</h1>
+				<Link href="/crm" className="ml-auto rounded-xl border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">CRM</Link>
 				<Button type="button" className={mobilePrimaryActionClass} onClick={openCreate} disabled={!mailboxId}>
 					<Plus className="h-4 w-4" />
 					{t("contacts.add")}
@@ -113,6 +117,7 @@ export function ContactsPage() {
 									setEditOpen(true);
 								}}
 								onDelete={setDeleting}
+								onCrm={(item) => setCrmContact(item.id)}
 							/>
 						))}
 					</List>
@@ -120,6 +125,7 @@ export function ContactsPage() {
 			</section>
 		</div>
 
+			{crmContact && <CrmPanel contactId={crmContact} onClose={() => setCrmContact(null)} />}
 			<ContactEditDialog
 				mailboxId={mailboxId}
 				contact={editing}

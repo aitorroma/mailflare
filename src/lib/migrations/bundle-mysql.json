@@ -680,6 +680,49 @@
       "statements": [
         "ALTER TABLE `meeting_sessions` ADD `chat` longtext;"
       ]
+    },
+    {
+      "name": "0047_fork_crm.sql",
+      "statements": [
+        "CREATE TABLE `crm_records` (\n\t`contact_id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`stage` varchar(32) NOT NULL DEFAULT 'lead',\n\t`company` varchar(200) NOT NULL DEFAULT '',\n\t`phone` varchar(60) NOT NULL DEFAULT '',\n\t`notes` varchar(5000) NOT NULL DEFAULT '',\n\t`next_step` varchar(300) NOT NULL DEFAULT '',\n\t`next_date` varchar(10),\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `crm_records_contact_id` PRIMARY KEY(`contact_id`),\n\tCONSTRAINT `crm_records_contact_fk` FOREIGN KEY (`contact_id`) REFERENCES `contacts`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_records_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_records_user_idx` ON `crm_records` (`user_id`);"
+      ]
+    },
+    {
+      "name": "0048_fork_meeting_tasks.sql",
+      "statements": [
+        "ALTER TABLE `meeting_sessions` ADD `tasks_done` longtext;"
+      ]
+    },
+    {
+      "name": "0049_fork_tasks.sql",
+      "statements": [
+        "CREATE TABLE `crm_tasks` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`title` varchar(500) NOT NULL,\n\t`due_date` varchar(10),\n\t`done` boolean NOT NULL DEFAULT false,\n\t`contact_id` varchar(191),\n\t`meeting_id` varchar(191),\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_tasks_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_tasks_user_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_tasks_contact_fk` FOREIGN KEY (`contact_id`) REFERENCES `contacts`(`id`) ON DELETE set null,\n\tCONSTRAINT `crm_tasks_meeting_fk` FOREIGN KEY (`meeting_id`) REFERENCES `meetings`(`id`) ON DELETE set null\n);",
+        "CREATE INDEX `crm_tasks_user_idx` ON `crm_tasks` (`user_id`, `done`);"
+      ]
+    },
+    {
+      "name": "0050_fork_crm_pipeline.sql",
+      "statements": [
+        "CREATE TABLE `crm_pipelines` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`name` varchar(120) NOT NULL,\n\t`position` bigint DEFAULT 0 NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_pipelines_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_pipelines_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_pipelines_user_idx` ON `crm_pipelines` (`user_id`);",
+        "CREATE TABLE `crm_stages` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`pipeline_id` varchar(191) NOT NULL,\n\t`name` varchar(120) NOT NULL,\n\t`color` varchar(20) DEFAULT '#64748b' NOT NULL,\n\t`probability` bigint DEFAULT 0 NOT NULL,\n\t`position` bigint DEFAULT 0 NOT NULL,\n\t`kind` varchar(10) DEFAULT 'open' NOT NULL,\n\t`role` varchar(20),\n\tCONSTRAINT `crm_stages_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_stages_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_stages_pipeline_id_fk` FOREIGN KEY (`pipeline_id`) REFERENCES `crm_pipelines`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_stages_pipeline_idx` ON `crm_stages` (`pipeline_id`);",
+        "CREATE TABLE `crm_companies` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`name` varchar(200) NOT NULL,\n\t`legal_name` varchar(200) DEFAULT '' NOT NULL,\n\t`tax_id` varchar(40) DEFAULT '' NOT NULL,\n\t`domain` varchar(190) DEFAULT '' NOT NULL,\n\t`sector` varchar(120) DEFAULT '' NOT NULL,\n\t`address` varchar(400) DEFAULT '' NOT NULL,\n\t`country` varchar(80) DEFAULT '' NOT NULL,\n\t`phone` varchar(60) DEFAULT '' NOT NULL,\n\t`notes` longtext NOT NULL,\n\t`created_at` bigint NOT NULL,\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `crm_companies_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_companies_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_companies_user_idx` ON `crm_companies` (`user_id`);",
+        "CREATE TABLE `crm_opportunities` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`pipeline_id` varchar(191) NOT NULL,\n\t`stage_id` varchar(191) NOT NULL,\n\t`company_id` varchar(191),\n\t`title` varchar(200) NOT NULL,\n\t`amount` bigint DEFAULT 0 NOT NULL,\n\t`monthly` bigint DEFAULT 0 NOT NULL,\n\t`currency` varchar(3) DEFAULT 'EUR' NOT NULL,\n\t`close_date` varchar(10),\n\t`source` varchar(80) DEFAULT '' NOT NULL,\n\t`next_step` varchar(300) DEFAULT '' NOT NULL,\n\t`next_date` varchar(10),\n\t`tags` longtext NOT NULL,\n\t`lost_reason` varchar(300) DEFAULT '' NOT NULL,\n\t`description` longtext NOT NULL,\n\t`stage_changed_at` bigint NOT NULL,\n\t`last_activity_at` bigint NOT NULL,\n\t`created_at` bigint NOT NULL,\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `crm_opportunities_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_opportunities_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_opportunities_pipeline_id_fk` FOREIGN KEY (`pipeline_id`) REFERENCES `crm_pipelines`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_opportunities_company_id_fk` FOREIGN KEY (`company_id`) REFERENCES `crm_companies`(`id`) ON DELETE set null\n);",
+        "CREATE INDEX `crm_opportunities_user_idx` ON `crm_opportunities` (`user_id`, `pipeline_id`);",
+        "CREATE TABLE `crm_opportunity_contacts` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`opportunity_id` varchar(191) NOT NULL,\n\t`contact_id` varchar(191) NOT NULL,\n\tCONSTRAINT `crm_opportunity_contacts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_opportunity_contacts_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_opportunity_contacts_opportunity_id_fk` FOREIGN KEY (`opportunity_id`) REFERENCES `crm_opportunities`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_opportunity_contacts_contact_id_fk` FOREIGN KEY (`contact_id`) REFERENCES `contacts`(`id`) ON DELETE cascade\n);",
+        "CREATE UNIQUE INDEX `crm_opportunity_contacts_pair_idx` ON `crm_opportunity_contacts` (`opportunity_id`, `contact_id`);",
+        "CREATE INDEX `crm_opportunity_contacts_contact_idx` ON `crm_opportunity_contacts` (`contact_id`);",
+        "CREATE TABLE `crm_activities` (\n\t`id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`opportunity_id` varchar(191) NOT NULL,\n\t`kind` varchar(20) NOT NULL,\n\t`body` longtext NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_activities_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `crm_activities_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_activities_opportunity_id_fk` FOREIGN KEY (`opportunity_id`) REFERENCES `crm_opportunities`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_activities_opportunity_idx` ON `crm_activities` (`opportunity_id`, `created_at`);",
+        "ALTER TABLE `crm_tasks` ADD `opportunity_id` varchar(191);",
+        "ALTER TABLE `crm_tasks` ADD CONSTRAINT `crm_tasks_opportunity_fk` FOREIGN KEY (`opportunity_id`) REFERENCES `crm_opportunities`(`id`) ON DELETE set null;",
+        "ALTER TABLE `crm_tasks` ADD `priority` varchar(10) NOT NULL DEFAULT 'normal';",
+        "ALTER TABLE `meetings` ADD `opportunity_id` varchar(191);",
+        "ALTER TABLE `meetings` ADD CONSTRAINT `meetings_opportunity_fk` FOREIGN KEY (`opportunity_id`) REFERENCES `crm_opportunities`(`id`) ON DELETE set null;"
+      ]
     }
   ]
 }

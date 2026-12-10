@@ -51,7 +51,23 @@ export async function listMeetings(env: CloudflareEnv, userId: string, options: 
 		: undefined;
 	const rows = await db.select().from(meetings).where(and(eq(meetings.userId, userId), matches))
 		.orderBy(desc(meetings.createdAt)).limit(Math.min(Math.max(options.limit ?? 50, 1), 100));
-	return rows.map(view);
+	// Each room is shown with its latest call. D1 binds at most 100 values per statement.
+	const latest = new Map<string, { startedAt: Date | null; endedAt: Date | null; participants: string }>();
+	for (let from = 0; from < rows.length; from += 90) {
+		const calls = await db.select({ meetingId: meetingSessions.meetingId, startedAt: meetingSessions.startedAt, endedAt: meetingSessions.endedAt, participants: meetingSessions.participants })
+			.from(meetingSessions).where(inArray(meetingSessions.meetingId, rows.slice(from, from + 90).map((row) => row.id))).orderBy(desc(meetingSessions.startedAt));
+		for (const call of calls) if (!latest.has(call.meetingId)) latest.set(call.meetingId, call);
+	}
+	return rows.map((row) => {
+		const call = latest.get(row.id);
+		return {
+			...view(row),
+			status: row.closed ? "archived" as const : !call ? "idle" as const : call.endedAt ? "ended" as const : "live" as const,
+			startedAt: call?.startedAt ?? null,
+			endedAt: call?.endedAt ?? null,
+			participants: call ? parseList<string>(call.participants).length : 0,
+		};
+	}).sort((a, b) => (b.startedAt ?? b.createdAt).getTime() - (a.startedAt ?? a.createdAt).getTime());
 }
 
 async function ownMeeting(env: CloudflareEnv, userId: string, id: string) {
@@ -79,6 +95,7 @@ export async function getMeeting(env: CloudflareEnv, userId: string, id: string,
 			transcript: session.transcript === null ? null : parseList<TranscriptLine>(session.transcript),
 			summary: session.summary,
 			chat: parseChat(session.chat),
+			tasksDone: parseList<string>(session.tasksDone),
 		})),
 	};
 }
@@ -153,6 +170,19 @@ export async function rewriteSummary(env: CloudflareEnv, userId: string, meeting
 	if (!written) throw new Error("The AI returned no summary");
 	await db.update(meetingSessions).set({ summary: written.slice(0, 50_000) }).where(eq(meetingSessions.id, sessionId));
 	return written;
+}
+
+export async function setTaskDone(env: CloudflareEnv, userId: string, meetingId: string, sessionId: string, task: string, done: boolean): Promise<boolean> {
+	const row = await ownMeeting(env, userId, meetingId);
+	if (!row) return false;
+	const db = getDb(env);
+	const [session] = await db.select().from(meetingSessions).where(and(eq(meetingSessions.id, sessionId), eq(meetingSessions.meetingId, row.id))).limit(1);
+	if (!session) return false;
+	const ticked = new Set(parseList<string>(session.tasksDone));
+	if (done) ticked.add(task);
+	else ticked.delete(task);
+	await db.update(meetingSessions).set({ tasksDone: JSON.stringify([...ticked].slice(-200)) }).where(eq(meetingSessions.id, session.id));
+	return true;
 }
 
 /** Copies the room's calls, and any transcript and summary that are ready, into the database. */

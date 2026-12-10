@@ -1,3 +1,4 @@
+import { splitEmailAddressList } from "@/lib/email/address";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { messages } from "@/db/schema";
@@ -5,7 +6,7 @@ import { storeMessageAttachments } from "@/lib/email/attachments";
 import { deleteMessageWithObjects } from "@/lib/email/message-cleanup";
 import { buildSnippet, parseRawMime } from "@/lib/email/parse";
 import { resolveThreadId } from "@/lib/email/threading";
-import { upsertContactFromAddress } from "@/lib/contacts/service";
+import { upsertContactFromAddress, upsertContactsFromAddresses } from "@/lib/contacts/service";
 import { newId } from "@/lib/ids";
 import { getImportMessagePlacement } from "./destination";
 import type { ImportDestination } from "./destination-types";
@@ -129,11 +130,10 @@ async function importMessageToMailbox(
 	}
 
 	// The contact is a by-product: the message is already stored, so a failed update must not discard it.
-	await upsertContactFromAddress(env, {
-		userId: input.userId,
-		address: placement.direction === "outbound" ? toAddr : fromAddr,
-		source: placement.direction === "outbound" ? "outbound" : "inbound",
-	}).catch((error) => console.error("Import contact update failed", input.filename, describeImportError(error)));
+	await (placement.direction === "outbound"
+		? upsertContactsFromAddresses(env, input.userId, splitEmailAddressList(toAddr), "outbound")
+		: upsertContactFromAddress(env, { userId: input.userId, address: fromAddr, source: "inbound" })
+	).catch((error) => console.error("Import contact update failed", input.filename, describeImportError(error)));
 
 	return true;
 }

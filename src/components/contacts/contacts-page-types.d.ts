@@ -46,4 +46,5 @@ export type ContactRowProps = {
 	onEmail: (contact: ContactListItem) => void;
 	onEdit: (contact: ContactListItem) => void;
 	onDelete: (contact: ContactListItem) => void;
+	onCrm: (contact: ContactListItem) => void;
 };

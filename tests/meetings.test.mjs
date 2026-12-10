@@ -74,6 +74,11 @@ test("a room is created, joined, synced and searched; others cannot read it", as
 	const meeting = await service.getMeeting(env, "owner", created.id, { refresh: true });
 	assert.deepEqual(meeting.sessions[0].participants, ["Ana"]);
 	assert.equal(meeting.sessions[0].transcript[0].text, "Presupuesto aprobado");
+	const [listed] = await service.listMeetings(env, "owner");
+	assert.deepEqual([listed.status, listed.participants], ["ended", 1]);
+	assert.equal(await service.setTaskDone(env, "other", created.id, "s1", "Llamar", true), false);
+	assert.equal(await service.setTaskDone(env, "owner", created.id, "s1", "Llamar", true), true);
+	assert.deepEqual((await service.getMeeting(env, "owner", created.id)).sessions[0].tasksDone, ["Llamar"]);
 	assert.deepEqual(meeting.sessions[0].chat, [{ at: "2026-12-10T10:05:00.000Z", speaker: "Ana", text: "https://example.com/doc" }]);
 	assert.equal(meeting.sessions[0].summary, "Se aprueba el presupuesto.");
 	// With an AI configured the summary is written here, in the room's language.

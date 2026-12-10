@@ -5,21 +5,22 @@ import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list";
 import { Tooltip } from "@/components/ui/tooltip";
+import { contactLabel } from "@/lib/contacts/name-format";
 import { formatUserDate } from "@/lib/time/utils";
 import { ContactAvatar } from "./contact-avatar";
 import type { ContactRowProps } from "./contacts-page-types";
 import { CONTACT_COLUMNS } from "./contacts-page-utils";
 
-export function ContactRow({ mailboxId, contact, onEmail, onEdit, onDelete }: ContactRowProps) {
+export function ContactRow({ mailboxId, contact, onEmail, onEdit, onDelete, onCrm }: ContactRowProps) {
 	const { t } = useLanguage();
-	const label = contact.displayName ?? contact.email;
+	const label = contactLabel(contact);
 
 	return (
 		<ListRow className={`${CONTACT_COLUMNS} group px-5 py-4 transition-colors hover:bg-blue-50/40`}>
 			<ContactAvatar
 				mailboxId={mailboxId}
 				address={contact.email}
-				name={contact.displayName ?? ""}
+				name={label === contact.email ? "" : label}
 				hasManagedAvatar={contact.hasAvatar}
 			/>
 			<div className="min-w-0">
@@ -32,7 +33,7 @@ export function ContactRow({ mailboxId, contact, onEmail, onEdit, onDelete }: Co
 						</span>
 					)}
 				</p>
-				{contact.displayName && <p className="truncate no-font-mono text-sm text-neutral-500">{contact.email}</p>}
+				{label !== contact.email && <p className="truncate no-font-mono text-sm text-neutral-500">{contact.email}</p>}
 			</div>
 			<span className="hidden text-sm text-neutral-500 md:block">
 				{contact.lastSeenAt
@@ -51,6 +52,7 @@ export function ContactRow({ mailboxId, contact, onEmail, onEdit, onDelete }: Co
 						<MailSend01 className="h-4 w-4" />
 					</Button>
 				</Tooltip>
+				<Button type="button" variant="ghost" size="sm" onClick={() => onCrm(contact)} aria-label={t("crm.open")} title={t("crm.open")} className="text-xs font-semibold">CRM</Button>
 				<Tooltip label={t("contacts.edit")}>
 					<Button
 						type="button"

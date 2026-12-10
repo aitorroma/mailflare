@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowRight, CalendarClock, CalendarDays, HardDrive, HelpCircle, Inbox, More01, UsersRound, FileVideoCamera } from "@/components/icons";
+import { ArrowRight, CalendarClock, CalendarDays, HardDrive, HelpCircle, Inbox, More01, UsersRound, CheckSquare2, FileVideoCamera } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useDismissible } from "@/components/use-dismissible";
 import { headerButtonClass } from "@/components/page-header-utils";
@@ -22,6 +22,8 @@ export function AppsMenu({ user }: AppsMenuProps) {
 		{ href: "/meetings", label: t("meetings.title"), icon: FileVideoCamera, show: true },
 		{ href: "/drive", label: t("account.drive"), icon: HardDrive, show: user?.driveEnabled !== false },
 		{ href: "/contacts", label: t("navigation.contacts"), icon: UsersRound, show: true },
+		{ href: "/crm", label: "CRM", icon: UsersRound, show: true },
+		{ href: "/tasks", label: t("tasks.title"), icon: CheckSquare2, show: true },
 	].filter((item) => item.show);
 
 	return (

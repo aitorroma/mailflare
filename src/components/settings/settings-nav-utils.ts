@@ -11,7 +11,7 @@ export const settingsNavSections: SettingsNavSection[] = [
 			},
 			{
 				href: "/settings/inbox",
-				searchPrefixes: ["settingsPage.inbox.", "settings.recipient.", "settings.compose.", "settings.shortcuts.", "settings.notifications.", "settings.push.", "settings.spam.", "settings.promotions.", "settings.remoteContent.", "settings.trash.", "settings.autoReply."],
+				searchPrefixes: ["settingsPage.inbox.", "settings.vacation.", "settings.recipient.", "settings.compose.", "settings.shortcuts.", "settings.notifications.", "settings.push.", "settings.spam.", "settings.promotions.", "settings.remoteContent.", "settings.trash.", "settings.autoReply."],
 				labelKey: "settings.nav.inbox",
 			},
 			{

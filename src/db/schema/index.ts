@@ -1990,6 +1990,7 @@ export const meetings = sqliteTable(
 		closed: bool("closed").notNull().default(false),
 		joinCount: integer("join_count").notNull().default(0),
 		lastJoinedAt: timestamp("last_joined_at"),
+		opportunityId: text("opportunity_id").references((): AnySQLiteColumn => crmOpportunities.id, { onDelete: "set null" }),
 		createdAt: timestamp("created_at").notNull(),
 	},
 	(t) => [uniqueIndex("meetings_code_idx").on(t.code), index("meetings_user_idx").on(t.userId, t.createdAt)],
@@ -2008,6 +2009,8 @@ export const meetingSessions = sqliteTable(
 		summary: text("summary"),
 		// The chat export exactly as RealtimeKit sends it; read with parseChat.
 		chat: text("chat"),
+		// The tasks of the summary that were ticked off, as a JSON list of their text.
+		tasksDone: text("tasks_done"),
 	},
 	(t) => [index("meeting_sessions_meeting_idx").on(t.meetingId, t.startedAt)],
 );
@@ -2018,3 +2021,133 @@ export const meetingSettings = sqliteTable("meeting_settings", {
 	model: text("model"),
 	prompt: text("prompt"),
 });
+
+/** Fork: the sales follow-up kept on a contact. */
+export const crmRecords = sqliteTable(
+	"crm_records",
+	{
+		contactId: text("contact_id").primaryKey().references(() => contacts.id, { onDelete: "cascade" }),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		stage: text("stage").notNull().default("lead"),
+		company: text("company").notNull().default(""),
+		phone: text("phone").notNull().default(""),
+		notes: text("notes").notNull().default(""),
+		nextStep: text("next_step").notNull().default(""),
+		nextDate: text("next_date"),
+		updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_records_user_idx").on(t.userId)],
+);
+
+/** Fork: things to do, optionally about a contact or out of a meeting. */
+export const crmTasks = sqliteTable(
+	"crm_tasks",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		title: text("title").notNull(),
+		dueDate: text("due_date"),
+		done: bool("done").notNull().default(false),
+		contactId: text("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+		meetingId: text("meeting_id").references(() => meetings.id, { onDelete: "set null" }),
+		opportunityId: text("opportunity_id").references((): AnySQLiteColumn => crmOpportunities.id, { onDelete: "set null" }),
+		priority: text("priority").notNull().default("normal"),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_tasks_user_idx").on(t.userId, t.done)],
+);
+
+/** Fork: the sales CRM. Everything belongs to one user; people are the existing contacts. Money is in cents. */
+export const crmPipelines = sqliteTable(
+	"crm_pipelines",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		position: integer("position").notNull().default(0),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_pipelines_user_idx").on(t.userId)],
+);
+export const crmStages = sqliteTable(
+	"crm_stages",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		pipelineId: text("pipeline_id").notNull().references(() => crmPipelines.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		color: text("color").notNull().default('#64748b'),
+		probability: integer("probability").notNull().default(0),
+		position: integer("position").notNull().default(0),
+		kind: text("kind").notNull().default('open'),
+		role: text("role"),
+	},
+	(t) => [index("crm_stages_pipeline_idx").on(t.pipelineId)],
+);
+export const crmCompanies = sqliteTable(
+	"crm_companies",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		legalName: text("legal_name").notNull().default(''),
+		taxId: text("tax_id").notNull().default(''),
+		domain: text("domain").notNull().default(''),
+		sector: text("sector").notNull().default(''),
+		address: text("address").notNull().default(''),
+		country: text("country").notNull().default(''),
+		phone: text("phone").notNull().default(''),
+		notes: text("notes").notNull().default(''),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+		updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_companies_user_idx").on(t.userId)],
+);
+export const crmOpportunities = sqliteTable(
+	"crm_opportunities",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		pipelineId: text("pipeline_id").notNull().references(() => crmPipelines.id, { onDelete: "cascade" }),
+		stageId: text("stage_id").notNull(),
+		companyId: text("company_id").references(() => crmCompanies.id, { onDelete: "set null" }),
+		title: text("title").notNull(),
+		amount: integer("amount").notNull().default(0),
+		monthly: integer("monthly").notNull().default(0),
+		currency: text("currency").notNull().default('EUR'),
+		closeDate: text("close_date"),
+		source: text("source").notNull().default(''),
+		nextStep: text("next_step").notNull().default(''),
+		nextDate: text("next_date"),
+		tags: text("tags").notNull().default('[]'),
+		lostReason: text("lost_reason").notNull().default(''),
+		description: text("description").notNull().default(''),
+		stageChangedAt: timestamp("stage_changed_at").notNull().$defaultFn(() => new Date()),
+		lastActivityAt: timestamp("last_activity_at").notNull().$defaultFn(() => new Date()),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+		updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_opportunities_user_idx").on(t.userId, t.pipelineId)],
+);
+export const crmOpportunityContacts = sqliteTable(
+	"crm_opportunity_contacts",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		opportunityId: text("opportunity_id").notNull().references(() => crmOpportunities.id, { onDelete: "cascade" }),
+		contactId: text("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+	},
+	(t) => [uniqueIndex("crm_opportunity_contacts_pair_idx").on(t.opportunityId, t.contactId), index("crm_opportunity_contacts_contact_idx").on(t.contactId)],
+);
+export const crmActivities = sqliteTable(
+	"crm_activities",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		opportunityId: text("opportunity_id").notNull().references(() => crmOpportunities.id, { onDelete: "cascade" }),
+		kind: text("kind").notNull(),
+		body: text("body").notNull().default(''),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_activities_opportunity_idx").on(t.opportunityId, t.createdAt)],
+);

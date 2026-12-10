@@ -9,6 +9,7 @@ import { ComposeDefaultsSettings } from "@/components/settings/compose-defaults-
 import { InboxShortcutsSettings } from "@/components/settings/inbox-shortcuts-settings";
 import { MailboxAutoReplyForm } from "@/components/settings/mailbox-auto-reply-form";
 import { SpamFilterSettings } from "@/components/settings/spam-filter-settings";
+import { VacationMode } from "@/components/settings/vacation-mode";
 import { TrashRetentionSettings } from "@/components/settings/trash-retention-settings";
 import { PromotionsSettings } from "@/components/settings/promotions-settings";
 import { PushNotificationSettings } from "@/components/settings/push-notification-settings";
@@ -22,6 +23,9 @@ export default function SettingsInboxPage() {
 			<section className="space-y-4">
 				<SettingsHeading title={t("settingsPage.inbox.experience")} description={t("settingsPage.inbox.experienceDescription")} />
 				<Panel padding="none" className="space-y-6">
+					<PanelSection title={t("settingsPage.inbox.vacation")} description={t("settingsPage.inbox.vacationDescription")}>
+						<VacationMode />
+					</PanelSection>
 					<PanelSection title={t("settingsPage.inbox.addresses")} description={t("settingsPage.inbox.addressesDescription")}>
 						<RecipientAddressSettings />
 					</PanelSection>

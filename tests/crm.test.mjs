@@ -1,0 +1,76 @@
+// CRM follow-ups belong to the contact's owner, and imported or typed names are capitalised.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import test, { after } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { build } from "esbuild";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = mkdtempSync(join(root, "tests", ".tmp-crm-"));
+after(() => rmSync(outDir, { recursive: true, force: true }));
+await build({
+	entryPoints: { service: join(root, "src/lib/crm/service.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
+	outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22",
+	tsconfig: join(root, "tsconfig.json"), external: ["better-sqlite3", "drizzle-orm", "drizzle-orm/*", "cloudflare:*", "nanoid"], logLevel: "silent",
+});
+const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
+const crm = await load("service");
+const { formatPersonName, contactLabel } = await load("names");
+const { SqliteDatabase } = await load("database");
+const { applyMigrations } = await load("migrate");
+
+test("names are capitalised without spoiling chosen spellings", () => {
+	assert.equal(formatPersonName("ana lópez"), "Ana López");
+	assert.equal(formatPersonName("JUAN DE LA CRUZ"), "Juan de la Cruz");
+	assert.equal(formatPersonName("'alex'"), "Alex");
+	assert.equal(formatPersonName("Ian McKenzie"), "Ian McKenzie");
+	assert.equal(formatPersonName("IBM"), "IBM");
+	assert.equal(contactLabel({ displayName: null, email: "alex.lopez@example.com" }), "Alex Lopez");
+	assert.equal(contactLabel({ displayName: null, email: "info@example.com" }), "info@example.com");
+});
+
+test("opportunities move through a pipeline, keep their history and stay with their owner", async () => {
+	const DB = new SqliteDatabase(join(outDir, "db.sqlite"));
+	await applyMigrations(DB, join(root, "drizzle/migrations"));
+	const env = { DB };
+	const insert = async (table, row) => {
+		const columns = (await DB.prepare(`select name, type from pragma_table_info('${table}') where "notnull" = 1 and dflt_value is null`).all()).results;
+		const full = { ...Object.fromEntries(columns.map((c) => [c.name, /int/i.test(c.type) ? 0 : "x"])), ...row };
+		await DB.prepare(`insert into ${table} (${Object.keys(full).join(",")}) values (${Object.keys(full).map(() => "?").join(",")})`).bind(...Object.values(full)).run();
+	};
+	for (const id of ["me", "you"]) await insert("users", { id, email: `${id}@example.com` });
+	await insert("contacts", { id: "c1", user_id: "me", email: "ana@example.com" });
+	await insert("crm_records", { contact_id: "c1", user_id: "me", stage: "proposal", company: "Acme", notes: "Antiguo", next_step: "Llamar" });
+	await insert("messages", { id: "m1", user_id: "me", direction: "outbound", from_addr: "me@example.com", to_addr: "Ana <ana@example.com>", subject: "Presupuesto" });
+	await insert("messages", { id: "m2", user_id: "me", direction: "inbound", from_addr: "susana@example.com", to_addr: "me@example.com", subject: "Otra persona" });
+
+	// The earlier CRM comes across once, and its rows stay.
+	const first = await crm.getBoard(env, "me");
+	await crm.getBoard(env, "me");
+	assert.equal(first.stages.length, 7);
+	assert.deepEqual(first.opportunities.map((item) => [item.title, item.companyName, item.nextStep]), [["Acme", "Acme", "Llamar"]]);
+	assert.equal(first.stages.find((stage) => stage.id === first.opportunities[0].stageId).name, "Propuesta");
+	assert.equal((await DB.prepare("select count(*) n from crm_records").first()).n, 1);
+
+	const id = await crm.createOpportunity(env, "me", { title: "Soporte", companyName: "acme", contactId: "c1" });
+	const won = first.stages.find((stage) => stage.kind === "won").id;
+	assert.equal(await crm.updateOpportunity(env, "me", id, { stageId: won, amount: 120000, monthly: 5000, tags: ["MSP", "MSP", " "] }), true);
+	const detail = await crm.getOpportunity(env, "me", id);
+	assert.deepEqual([detail.company.name, detail.opportunity.tags, detail.emails.map((mail) => mail.subject)], ["Acme", ["MSP"], ["Presupuesto"]]);
+	assert.deepEqual(detail.activities.map((item) => item.kind).sort(), ["amount", "amount", "created", "stage"]);
+	assert.equal((await crm.getBoard(env, "me")).companies.length, 1);
+
+	assert.equal(await crm.getOpportunity(env, "you", id), null);
+	assert.equal(await crm.updateOpportunity(env, "you", id, { title: "x" }), false);
+	assert.equal(await crm.addActivity(env, "you", id, "note", "x"), false);
+	const theirs = await crm.getBoard(env, "you");
+	assert.deepEqual(theirs.opportunities, []);
+	assert.equal(await crm.updateOpportunity(env, "me", id, { stageId: theirs.stages[0].id }), false);
+
+	// A stage that still holds opportunities cannot be removed.
+	const kept = first.stages.filter((stage) => stage.id !== won);
+	assert.equal(await crm.savePipeline(env, "me", first.pipelineId, { name: "Ventas", stages: kept }), "in_use");
+	await crm.deleteOpportunity(env, "me", id);
+	assert.equal(await crm.savePipeline(env, "me", first.pipelineId, { name: "Ventas", stages: kept }), "ok");
+});

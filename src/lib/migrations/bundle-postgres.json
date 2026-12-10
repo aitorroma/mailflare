@@ -723,6 +723,47 @@
       "statements": [
         "ALTER TABLE \"meeting_sessions\" ADD COLUMN \"chat\" text;"
       ]
+    },
+    {
+      "name": "0047_fork_crm.sql",
+      "statements": [
+        "CREATE TABLE \"crm_records\" (\n\t\"contact_id\" text PRIMARY KEY NOT NULL REFERENCES \"contacts\"(\"id\") ON DELETE cascade,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"stage\" text DEFAULT 'lead' NOT NULL,\n\t\"company\" text DEFAULT '' NOT NULL,\n\t\"phone\" text DEFAULT '' NOT NULL,\n\t\"notes\" text DEFAULT '' NOT NULL,\n\t\"next_step\" text DEFAULT '' NOT NULL,\n\t\"next_date\" text,\n\t\"updated_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_records_user_idx\" ON \"crm_records\" (\"user_id\");"
+      ]
+    },
+    {
+      "name": "0048_fork_meeting_tasks.sql",
+      "statements": [
+        "ALTER TABLE \"meeting_sessions\" ADD COLUMN \"tasks_done\" text;"
+      ]
+    },
+    {
+      "name": "0049_fork_tasks.sql",
+      "statements": [
+        "CREATE TABLE \"crm_tasks\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"title\" text NOT NULL,\n\t\"due_date\" text,\n\t\"done\" boolean DEFAULT false NOT NULL,\n\t\"contact_id\" text REFERENCES \"contacts\"(\"id\") ON DELETE set null,\n\t\"meeting_id\" text REFERENCES \"meetings\"(\"id\") ON DELETE set null,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_tasks_user_idx\" ON \"crm_tasks\" (\"user_id\", \"done\");"
+      ]
+    },
+    {
+      "name": "0050_fork_crm_pipeline.sql",
+      "statements": [
+        "CREATE TABLE \"crm_pipelines\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"name\" text NOT NULL,\n\t\"position\" bigint DEFAULT 0 NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_pipelines_user_idx\" ON \"crm_pipelines\" (\"user_id\");",
+        "CREATE TABLE \"crm_stages\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"pipeline_id\" text NOT NULL REFERENCES \"crm_pipelines\"(\"id\") ON DELETE cascade,\n\t\"name\" text NOT NULL,\n\t\"color\" text DEFAULT '#64748b' NOT NULL,\n\t\"probability\" bigint DEFAULT 0 NOT NULL,\n\t\"position\" bigint DEFAULT 0 NOT NULL,\n\t\"kind\" text DEFAULT 'open' NOT NULL,\n\t\"role\" text\n);",
+        "CREATE INDEX \"crm_stages_pipeline_idx\" ON \"crm_stages\" (\"pipeline_id\");",
+        "CREATE TABLE \"crm_companies\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"name\" text NOT NULL,\n\t\"legal_name\" text DEFAULT '' NOT NULL,\n\t\"tax_id\" text DEFAULT '' NOT NULL,\n\t\"domain\" text DEFAULT '' NOT NULL,\n\t\"sector\" text DEFAULT '' NOT NULL,\n\t\"address\" text DEFAULT '' NOT NULL,\n\t\"country\" text DEFAULT '' NOT NULL,\n\t\"phone\" text DEFAULT '' NOT NULL,\n\t\"notes\" text DEFAULT '' NOT NULL,\n\t\"created_at\" bigint NOT NULL,\n\t\"updated_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_companies_user_idx\" ON \"crm_companies\" (\"user_id\");",
+        "CREATE TABLE \"crm_opportunities\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"pipeline_id\" text NOT NULL REFERENCES \"crm_pipelines\"(\"id\") ON DELETE cascade,\n\t\"stage_id\" text NOT NULL,\n\t\"company_id\" text REFERENCES \"crm_companies\"(\"id\") ON DELETE set null,\n\t\"title\" text NOT NULL,\n\t\"amount\" bigint DEFAULT 0 NOT NULL,\n\t\"monthly\" bigint DEFAULT 0 NOT NULL,\n\t\"currency\" text DEFAULT 'EUR' NOT NULL,\n\t\"close_date\" text,\n\t\"source\" text DEFAULT '' NOT NULL,\n\t\"next_step\" text DEFAULT '' NOT NULL,\n\t\"next_date\" text,\n\t\"tags\" text DEFAULT '[]' NOT NULL,\n\t\"lost_reason\" text DEFAULT '' NOT NULL,\n\t\"description\" text DEFAULT '' NOT NULL,\n\t\"stage_changed_at\" bigint NOT NULL,\n\t\"last_activity_at\" bigint NOT NULL,\n\t\"created_at\" bigint NOT NULL,\n\t\"updated_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_opportunities_user_idx\" ON \"crm_opportunities\" (\"user_id\", \"pipeline_id\");",
+        "CREATE TABLE \"crm_opportunity_contacts\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"opportunity_id\" text NOT NULL REFERENCES \"crm_opportunities\"(\"id\") ON DELETE cascade,\n\t\"contact_id\" text NOT NULL REFERENCES \"contacts\"(\"id\") ON DELETE cascade\n);",
+        "CREATE UNIQUE INDEX \"crm_opportunity_contacts_pair_idx\" ON \"crm_opportunity_contacts\" (\"opportunity_id\", \"contact_id\");",
+        "CREATE INDEX \"crm_opportunity_contacts_contact_idx\" ON \"crm_opportunity_contacts\" (\"contact_id\");",
+        "CREATE TABLE \"crm_activities\" (\n\t\"id\" text NOT NULL PRIMARY KEY,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"opportunity_id\" text NOT NULL REFERENCES \"crm_opportunities\"(\"id\") ON DELETE cascade,\n\t\"kind\" text NOT NULL,\n\t\"body\" text DEFAULT '' NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_activities_opportunity_idx\" ON \"crm_activities\" (\"opportunity_id\", \"created_at\");",
+        "ALTER TABLE \"crm_tasks\" ADD COLUMN \"opportunity_id\" text REFERENCES \"crm_opportunities\"(\"id\") ON DELETE set null;",
+        "ALTER TABLE \"crm_tasks\" ADD COLUMN \"priority\" text DEFAULT 'normal' NOT NULL;",
+        "ALTER TABLE \"meetings\" ADD COLUMN \"opportunity_id\" text REFERENCES \"crm_opportunities\"(\"id\") ON DELETE set null;"
+      ]
     }
   ]
 }
