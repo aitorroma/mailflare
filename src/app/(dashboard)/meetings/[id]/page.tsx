@@ -174,12 +174,12 @@ export default function MeetingPage() {
 				<>
 					<div className="flex flex-wrap items-center gap-3">
 						{newTitle === null ? (
-							<div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-								<h1 className="truncate text-2xl font-semibold text-neutral-900">{meeting.title}</h1>
-								<button type="button" className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline" onClick={() => setNewTitle(meeting.title)}><Pencil size={14} />{t("meetings.rename")}</button>
+							<div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
+								<h1 className="line-clamp-2 min-w-0 break-words text-2xl font-semibold text-neutral-900">{meeting.title}</h1>
+								<button type="button" className="inline-flex shrink-0 items-center gap-1.5 p-1 text-sm font-medium text-blue-600 hover:underline" aria-label={t("meetings.rename")} onClick={() => setNewTitle(meeting.title)}><Pencil size={14} /><span className="hidden sm:inline">{t("meetings.rename")}</span></button>
 							</div>
 						) : (
-							<form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+							<form onSubmit={rename} className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1">
 								<input className="h-10 min-w-48 flex-1 rounded-xl border border-neutral-200 px-3 text-lg" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} aria-label={t("meetings.name")} maxLength={150} autoFocus />
 								<Button type="submit" size="sm" disabled={!newTitle.trim()}>{t("meetings.save")}</Button>
 								<Button type="button" size="sm" variant="outline" onClick={() => setNewTitle(null)}>{t("meetings.cancel")}</Button>
@@ -210,7 +210,7 @@ export default function MeetingPage() {
 									{title(<Clock size={18} />, t("meetings.history"))}
 									<span className="text-xs text-neutral-500">{t("meetings.sessionCount", { count: meeting.sessions.length })}</span>
 								</div>
-								<ul className="max-h-44 space-y-1.5 overflow-y-auto">
+								<ul className="max-h-72 space-y-1.5 overflow-y-auto sm:max-h-44">
 									{meeting.sessions.map((item) => (
 										<li key={item.id}>
 											<button type="button" onClick={() => setChosen(item.id)} aria-pressed={item.id === call.id} className={`flex w-full flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border px-4 py-2.5 text-left text-sm ${item.id === call.id ? "border-blue-500 bg-blue-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
@@ -224,9 +224,9 @@ export default function MeetingPage() {
 								</ul>
 							</section>
 
-							<div role="tablist" className="flex flex-wrap gap-1 border-b border-neutral-200">
+							<div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200 sm:flex-wrap">
 								{([["summary", FileText], ["transcript", List], ["tasks", CheckSquare2], ["participants", UsersRound]] as const).map(([name, Icon]) => (
-									<button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium ${tab === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600 hover:text-neutral-900"}`}>
+									<button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 sm:px-4 text-sm font-medium ${tab === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600 hover:text-neutral-900"}`}>
 										<Icon size={16} />{t(name === "summary" ? "meetings.summary" : name === "transcript" ? "meetings.transcript" : name === "tasks" ? "meetings.tasks" : "meetings.participants")}
 									</button>
 								))}
