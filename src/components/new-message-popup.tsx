@@ -25,7 +25,7 @@ export function NewMessagePopup({
 					<p className="text-sm font-semibold text-neutral-900">
 						{t("notification.newEmail")}
 					</p>
-					<p className="mt-0.5 truncate text-sm text-neutral-800">
+					<p className="mt-0.5 truncate text-sm text-neutral-800" data-private>
 						{notification.subject || t("list.noSubject")}
 					</p>
 					<p className="mt-1 truncate text-xs text-neutral-500">

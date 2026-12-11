@@ -1,50 +1,58 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getEnv } from "@/lib/cloudflare";
-import { getCurrentUser } from "@/lib/auth/cookies";
-import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
-import { createTask, deleteTask, listTasks, updateTask } from "@/lib/tasks/service";
+import { crmRequest, invalid } from "@/lib/crm/http";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/tasks/model";
+import { createTask, deleteTask, listProjects, listTasks, taskHistory, updateTask } from "@/lib/tasks/service";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional();
-const createSchema = z.object({ title: z.string().min(1).max(500), dueDate: date, contactId: z.string().max(500).nullable().optional(), meetingId: z.string().max(100).nullable().optional(), opportunityId: z.string().max(100).nullable().optional(), priority: z.enum(["low", "normal", "high"]).optional() });
-const updateSchema = z.object({ id: z.string().min(1).max(100), done: z.boolean().optional(), dueDate: date });
+const id = z.string().max(100).nullable().optional();
+const fields = {
+	description: z.string().max(20000).optional(),
+	status: z.enum(TASK_STATUSES).optional(),
+	priority: z.enum([...TASK_PRIORITIES, "low", "normal", "high"]).optional(),
+	startDate: date,
+	dueDate: date,
+	dueTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
+	projectId: id,
+	sectionId: id,
+	tags: z.array(z.string().max(60)).max(20).optional(),
+};
+const createSchema = z.object({ title: z.string().min(1).max(500), ...fields, parentId: id, contactId: z.string().max(500).nullable().optional(), meetingId: id, opportunityId: id });
+const updateSchema = z.object({ id: z.string().min(1).max(100), title: z.string().min(1).max(500).optional(), done: z.boolean().optional(), ...fields });
 
-async function authorize(request: Request, mutation: boolean) {
-	const env = getEnv();
-	const user = await getCurrentUser(env, request);
-	if (!user) return { env, user: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-	if (mutation && !hasValidSessionMutationOrigin(request)) return { env, user: null, error: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) };
-	return { env, user, error: null };
-}
-
+/** ?history=<taskId> lists the changes of one task; otherwise the tasks and the projects. */
 export async function GET(request: Request) {
-	const { env, user, error } = await authorize(request, false);
+	const { env, userId, error } = await crmRequest(request);
+	if (error) return error;
 	const query = new URL(request.url).searchParams;
-	return error ?? NextResponse.json({ tasks: await listTasks(env, user!.id, query.get("contactId"), query.get("opportunityId")) });
+	const history = query.get("history");
+	if (history) return NextResponse.json({ events: await taskHistory(env, userId, history) });
+	const [tasks, projects] = await Promise.all([listTasks(env, userId, query.get("contactId"), query.get("opportunityId")), listProjects(env, userId)]);
+	return NextResponse.json({ tasks, projects });
 }
 
 export async function POST(request: Request) {
-	const { env, user, error } = await authorize(request, true);
+	const { env, userId, error } = await crmRequest(request);
 	if (error) return error;
 	const parsed = createSchema.safeParse(await request.json().catch(() => null));
-	if (!parsed.success) return NextResponse.json({ error: "Invalid task" }, { status: 400 });
-	const id = await createTask(env, user!.id, parsed.data);
-	return id ? NextResponse.json({ id }, { status: 201 }) : NextResponse.json({ error: "Invalid task" }, { status: 400 });
+	if (!parsed.success) return invalid("Invalid task");
+	const created = await createTask(env, userId, parsed.data);
+	return created ? NextResponse.json({ id: created }, { status: 201 }) : invalid("Invalid task");
 }
 
 export async function PATCH(request: Request) {
-	const { env, user, error } = await authorize(request, true);
+	const { env, userId, error } = await crmRequest(request);
 	if (error) return error;
 	const parsed = updateSchema.safeParse(await request.json().catch(() => null));
-	if (!parsed.success) return NextResponse.json({ error: "Invalid task" }, { status: 400 });
-	const { id, ...change } = parsed.data;
-	await updateTask(env, user!.id, id, change);
+	if (!parsed.success) return invalid("Invalid task");
+	const { id: taskId, ...change } = parsed.data;
+	await updateTask(env, userId, taskId, change);
 	return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
-	const { env, user, error } = await authorize(request, true);
+	const { env, userId, error } = await crmRequest(request);
 	if (error) return error;
-	await deleteTask(env, user!.id, new URL(request.url).searchParams.get("id") ?? "");
+	await deleteTask(env, userId, new URL(request.url).searchParams.get("id") ?? "");
 	return NextResponse.json({ ok: true });
 }

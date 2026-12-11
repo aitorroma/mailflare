@@ -76,7 +76,7 @@ export function DueFollowUps({ mailboxId }: { mailboxId?: string | null }) {
 					<li key={item.id} className="flex items-center gap-2 px-6 py-1.5 text-sm">
 						<Link href={`/sent/${item.messageId}`} className="flex min-w-0 flex-1 items-baseline gap-3 hover:underline">
 							<span className="w-40 shrink-0 truncate text-neutral-700 max-md:w-28">{t("followUp.to", { to: item.toAddr })}</span>
-							<span className="min-w-0 flex-1 truncate font-medium text-neutral-900">{item.subject || t("list.noSubject")}</span>
+							<span data-private className="min-w-0 flex-1 truncate font-medium text-neutral-900">{item.subject || t("list.noSubject")}</span>
 							<time dateTime={item.sentAt} className="shrink-0 text-xs text-neutral-500">{formatUserDate(item.sentAt, DATE_FORMAT)}</time>
 						</Link>
 						<FollowUpMenu

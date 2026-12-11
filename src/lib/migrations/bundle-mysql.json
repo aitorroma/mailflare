@@ -764,6 +764,25 @@
       "statements": [
         "CREATE TABLE `perfex_connections` (\n\t`user_id` varchar(191) PRIMARY KEY NOT NULL,\n\t`url` varchar(512) NOT NULL,\n\t`token` text NOT NULL,\n\t`imported_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `perfex_connections_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);"
       ]
+    },
+    {
+      "name": "0056_fork_task_manager.sql",
+      "statements": [
+        "ALTER TABLE `crm_tasks` ADD `description` text NOT NULL DEFAULT ('');",
+        "ALTER TABLE `crm_tasks` ADD `status` varchar(32) NOT NULL DEFAULT 'todo';",
+        "ALTER TABLE `crm_tasks` ADD `start_date` varchar(10);",
+        "ALTER TABLE `crm_tasks` ADD `due_time` varchar(5);",
+        "ALTER TABLE `crm_tasks` ADD `project_id` varchar(191);",
+        "ALTER TABLE `crm_tasks` ADD `section_id` varchar(191);",
+        "ALTER TABLE `crm_tasks` ADD `parent_id` varchar(191);",
+        "ALTER TABLE `crm_tasks` ADD `tags` text NOT NULL DEFAULT ('[]');",
+        "ALTER TABLE `crm_tasks` ADD `updated_at` bigint;",
+        "CREATE TABLE `crm_task_projects` (\n\t`id` varchar(191) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`name` varchar(512) NOT NULL,\n\t`color` varchar(32) NOT NULL,\n\t`sections` text NOT NULL DEFAULT ('[]'),\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_task_projects_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE TABLE `crm_task_events` (\n\t`id` varchar(191) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`task_id` varchar(191) NOT NULL,\n\t`field` varchar(64) NOT NULL,\n\t`old_value` text,\n\t`new_value` text,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_task_events_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_task_events_task_id_fk` FOREIGN KEY (`task_id`) REFERENCES `crm_tasks`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_task_events_task_idx` ON `crm_task_events` (`task_id`,`created_at`);",
+        "UPDATE `crm_tasks` SET `status` = 'done' WHERE `done` = 1;",
+        "UPDATE `crm_tasks` SET `priority` = CASE `priority` WHEN 'high' THEN 'p2' WHEN 'low' THEN 'p4' ELSE 'p3' END;"
+      ]
     }
   ]
 }

@@ -267,10 +267,10 @@ function MessageListRowComponent({
 					>
 						<span className="inline-flex min-w-0 items-center gap-1">
 							<LabelChips labels={message.labels} />
-							<span className="truncate">{message.subject ?? t("list.noSubject")}</span>
+							<span className="truncate" data-private>{message.subject ?? t("list.noSubject")}</span>
 						</span>
 					</span>
-					<span className="mt-0.5 block truncate text-xs leading-5 text-neutral-500">
+					<span className="mt-0.5 block truncate text-xs leading-5 text-neutral-500" data-private>
 						{preview}
 					</span>
 				</Link>
@@ -356,9 +356,9 @@ function MessageListRowComponent({
 				>
 					<span className={`inline-flex min-w-0 items-center gap-1 ${unread ? "font-semibold text-neutral-900" : ""}`}>
 						<LabelChips labels={rowMessage.labels} />
-						<span className="truncate">{rowMessage.subject ?? t("list.noSubject")}</span>
+						<span className="truncate" data-private>{rowMessage.subject ?? t("list.noSubject")}</span>
 					</span>
-					<span className="text-neutral-500"> - {getMessagePreview(rowMessage, config.folder, t)}</span>
+					<span className="text-neutral-500" data-private> - {getMessagePreview(rowMessage, config.folder, t)}</span>
 				</Link>
 				{promotionChip}
 			</span>

@@ -570,3 +570,10 @@ button {
 	border-top-width: 0;
 	padding-top: 0;
 }
+
+/* Fork: privacy blur (Ctrl+Shift+.): the content of the mail and the amounts. */
+html.privacy-blur :is([data-private], [data-private-amount], input[inputmode="decimal"]),
+html.privacy-blur [role="dialog"] :is(iframe, img, video, canvas, embed, object, pre) {
+	filter: blur(7px) !important;
+	user-select: none !important;
+}

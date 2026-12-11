@@ -9,7 +9,6 @@ import { authFetch } from "@/lib/auth/client";
 import { contactLabel } from "@/lib/contacts/name-format";
 
 type Task = { id: string; title: string; dueDate: string | null; done: boolean; contactId: string | null; email: string | null; displayName: string | null; meetingId: string | null; meetingTitle: string | null; opportunityTitle: string | null; messageId: string | null };
-type Option = { id: string; title: string };
 
 const GROUPS = ["overdue", "today", "upcoming", "undated", "done"] as const;
 
@@ -21,29 +20,21 @@ function groupOf(task: Task, today: string): (typeof GROUPS)[number] {
 
 const send = (method: string, body?: unknown, query = "") => authFetch(`/api/tasks${query}`, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { method });
 
-/** The user's tasks, or those of one opportunity when `opportunityId` is given. */
-export function TaskList({ opportunityId }: { opportunityId?: string }) {
+/** The tasks of one opportunity; the full manager is on /tasks. */
+export function TaskList({ opportunityId }: { opportunityId: string }) {
 	const { t } = useLanguage();
 	const [tasks, setTasks] = useState<Task[] | null>(null);
-	const [options, setOptions] = useState<Option[]>([]);
 	const [title, setTitle] = useState("");
 	const [dueDate, setDueDate] = useState("");
-	const [about, setAbout] = useState("");
 	const [failed, setFailed] = useState(false);
 
 	const load = useCallback(async () => {
-		const response = await send("GET", undefined, opportunityId ? `?${new URLSearchParams({ opportunityId })}` : "").catch(() => null);
+		const response = await send("GET", undefined, `?${new URLSearchParams({ opportunityId })}`).catch(() => null);
 		if (!response?.ok) return setFailed(true);
 		setFailed(false);
 		setTasks(((await response.json()) as { tasks: Task[] }).tasks);
 	}, [opportunityId]);
 	useEffect(() => { void load(); }, [load]);
-	// A new task can be about any opportunity.
-	useEffect(() => {
-		if (opportunityId) return;
-		void authFetch("/api/crm/opportunities").then(async (response) => response.ok && setOptions(((await response.json()) as { opportunities: Option[] }).opportunities)).catch(() => undefined);
-	}, [opportunityId]);
-
 	async function run(request: Promise<Response>) {
 		const response = await request.catch(() => null);
 		if (!response?.ok) setFailed(true);
@@ -53,7 +44,7 @@ export function TaskList({ opportunityId }: { opportunityId?: string }) {
 	async function add(event: React.FormEvent) {
 		event.preventDefault();
 		if (!title.trim()) return;
-		await run(send("POST", { title: title.trim(), dueDate: dueDate || null, opportunityId: opportunityId ?? (about || null) }));
+		await run(send("POST", { title: title.trim(), dueDate: dueDate || null, opportunityId }));
 		setTitle("");
 		setDueDate("");
 	}
@@ -65,12 +56,6 @@ export function TaskList({ opportunityId }: { opportunityId?: string }) {
 			<form onSubmit={add} className="flex flex-wrap gap-2">
 				<Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("tasks.new")} aria-label={t("tasks.new")} maxLength={500} className="min-w-48 flex-1" />
 				<Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-label={t("tasks.due")} className="w-40" />
-				{!opportunityId && options.length > 0 && (
-					<select value={about} onChange={(e) => setAbout(e.target.value)} aria-label={t("tasks.opportunity")} className="h-10 max-w-48 rounded-xl border border-neutral-200 bg-white px-3 text-sm">
-						<option value="">{t("tasks.noOpportunity")}</option>
-						{options.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-					</select>
-				)}
 				<Button type="submit" size="sm" disabled={!title.trim()}>{t("tasks.add")}</Button>
 			</form>
 			{failed && <p role="alert" className="text-sm text-red-600">{t("tasks.failed")}</p>}
@@ -87,9 +72,9 @@ export function TaskList({ opportunityId }: { opportunityId?: string }) {
 									<input type="checkbox" className="h-4 w-4 accent-blue-600" checked={task.done} aria-label={task.title} onChange={(e) => void run(send("PATCH", { id: task.id, done: e.target.checked }))} />
 									<div className="min-w-40 flex-1">
 										<p className={`text-sm ${task.done ? "text-neutral-400 line-through" : "text-neutral-800"}`}>{task.title}</p>
-										{task.email || (!opportunityId && task.opportunityTitle) || task.meetingId || task.messageId ? (
+										{task.email || task.meetingId || task.messageId ? (
 											<p className="truncate text-xs text-neutral-500">
-												{[!opportunityId && task.opportunityTitle, task.email && contactLabel({ email: task.email, displayName: task.displayName })].filter(Boolean).join(" · ")}
+												{task.email && contactLabel({ email: task.email, displayName: task.displayName })}
 												{task.messageId && <Link href={`/inbox/${task.messageId}`} className="ml-1 text-blue-600 hover:underline">{t("crm.email.seeEmail")}</Link>}
 												{task.meetingId && <Link href={`/meetings/${task.meetingId}`} className="ml-1 text-blue-600 hover:underline">{task.meetingTitle}</Link>}
 											</p>

@@ -242,7 +242,7 @@ export function ConversationMessageCard({
 								)}
 							</div>
 							{!expanded && (
-								<span className={clsx(!locallyRead ? "font-semibold" : "text-neutral-500", "block truncate text-[13px]")}>{message.snippet || t("thread.noPreview")}</span>
+								<span className={clsx(!locallyRead ? "font-semibold" : "text-neutral-500", "block truncate text-[13px]")} data-private>{message.snippet || t("thread.noPreview")}</span>
 							)}
 							<span className={clsx("flex items-center gap-2 text-xs sm:hidden", locallyRead ? "font-normal text-neutral-500" : "font-semibold text-neutral-700")}>
 								{attachments.length > 0 && <Paperclip className="h-3.5 w-3.5" aria-label={t("thread.attachmentCount", { count: attachments.length })} />}
@@ -285,7 +285,7 @@ export function ConversationMessageCard({
 						{body.html ? (
 							<EmailHtmlRenderer html={body.html} autoAllowRemote={remote.autoAllow} onAllowRemote={remote.allowSender} />
 						) : (
-							<pre className="whitespace-pre-wrap font-sans text-sm text-neutral-900">{body.text}</pre>
+							<pre data-private className="whitespace-pre-wrap font-sans text-sm text-neutral-900">{body.text}</pre>
 						)}
 						{body.quotedHtml && <QuotedEmailToggle html={body.quotedHtml} autoAllowRemote={remote.autoAllow} onAllowRemote={remote.allowSender} />}
 						{attachments.length > 0 && (

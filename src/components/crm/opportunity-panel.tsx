@@ -105,8 +105,8 @@ export function OpportunityPanel({ id, stages, onClose, onChanged }: { id: strin
 								</select>
 							</label>
 							<Field label={t("crm.company")} value={detail.company?.name ?? ""} onSave={(companyName) => save({ companyName })} />
-							<Field label={t("crm.amount")} value={euros(deal.amount)} onSave={(value) => save({ amount: cents(value) })} placeholder="0" />
-							<Field label={t("crm.monthly")} value={euros(deal.monthly)} onSave={(value) => save({ monthly: cents(value) })} placeholder="0" />
+							<Field label={t("crm.amount")} value={euros(deal.amount)} onSave={(value) => save({ amount: cents(value) })} placeholder="0" inputMode="decimal" />
+							<Field label={t("crm.monthly")} value={euros(deal.monthly)} onSave={(value) => save({ monthly: cents(value) })} placeholder="0" inputMode="decimal" />
 						</div>
 						<p className="rounded-xl bg-neutral-50 px-3 py-2 text-xs text-neutral-600">MRR {money(deal.monthly, deal.currency)} · ARR {money(deal.monthly * 12, deal.currency)} · {t("crm.firstYear")} <strong>{money(dealValue(deal), deal.currency)}</strong></p>
 						<div className="grid grid-cols-2 gap-3">
@@ -165,7 +165,7 @@ export function OpportunityPanel({ id, stages, onClose, onChanged }: { id: strin
 						<ul className="space-y-2">
 							{detail.emails.map((mail) => (
 								<li key={mail.id} className="rounded-xl border border-neutral-100 p-2.5 text-sm">
-									<p className="truncate font-medium text-neutral-800">{mail.direction === "outbound" ? "↗" : "↙"} {mail.subject || t("crm.noSubject")}</p>
+									<p data-private className="truncate font-medium text-neutral-800">{mail.direction === "outbound" ? "↗" : "↙"} {mail.subject || t("crm.noSubject")}</p>
 									<p className="truncate text-xs text-neutral-500">{mail.with} · {shortDate(mail.createdAt)}</p>
 								</li>
 							))}

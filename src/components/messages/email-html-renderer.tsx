@@ -104,6 +104,6 @@ export function EmailHtmlRenderer({ html, className, dense = false, preserveLead
 				{t("message.allowRemote")}
 			</button>
 		</div>}
-		<div className={`max-w-full overflow-x-auto${dense ? " mf-dense" : ""}`} ref={host} />
+		<div className={`max-w-full overflow-x-auto${dense ? " mf-dense" : ""}`} ref={host} data-private />
 	</div>;
 }

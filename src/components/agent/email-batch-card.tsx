@@ -60,7 +60,7 @@ export function EmailBatchCard({ item, onUpdate }: EmailBatchCardProps) {
 				<Checkbox checked={isOpenBatchEmail(row) && !cancelled && !excluded.includes(row.id)} disabled={!isOpenBatchEmail(row) || cancelled || working} aria-label={t("agent.batch.include", { to: row.to })} onChange={(event) => setExcluded((current) => event.target.checked ? current.filter((id) => id !== row.id) : [...current, row.id])} />
 				<div className="min-w-0 flex-1">
 					<p className="truncate font-medium">{row.name ? `${row.name} · ${row.to}` : row.to}</p>
-					<p className="truncate text-fg-muted">{row.subject}</p>
+					<p data-private className="truncate text-fg-muted">{row.subject}</p>
 					{row.status !== "pending" && <p className={row.status === "failed" ? "break-words text-danger" : "text-fg-muted"}>{row.status === "failed" ? row.error : t(`agent.batch.status.${row.status}`)}</p>}
 				</div>
 				<Button type="button" variant="ghost" size="sm" disabled={working} onClick={() => setEditingId(row.id)}>{t(isOpenBatchEmail(row) && !cancelled ? "agent.batch.edit" : "agent.batch.view")}</Button>

@@ -2051,12 +2051,47 @@ export const crmTasks = sqliteTable(
 		contactId: text("contact_id").references(() => contacts.id, { onDelete: "set null" }),
 		meetingId: text("meeting_id").references(() => meetings.id, { onDelete: "set null" }),
 		opportunityId: text("opportunity_id").references((): AnySQLiteColumn => crmOpportunities.id, { onDelete: "set null" }),
-		priority: text("priority").notNull().default("normal"),
+		priority: text("priority").notNull().default("p3"),
+		description: text("description").notNull().default(""),
+		/** `done` stays true for both closed states, done and cancelled. */
+		status: text("status").notNull().default("todo"),
+		startDate: text("start_date"),
+		dueTime: text("due_time"),
+		projectId: text("project_id"),
+		sectionId: text("section_id"),
+		parentId: text("parent_id"),
+		/** JSON list of strings. */
+		tags: text("tags").notNull().default("[]"),
+		updatedAt: timestamp("updated_at"),
 		/** The email it came from; the task outlives the email. */
 		messageId: text("message_id"),
 		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 	},
 	(t) => [index("crm_tasks_user_idx").on(t.userId, t.done)],
+);
+
+/** Fork: lists and projects for tasks; sections are a JSON list of { id, name }. */
+export const crmTaskProjects = sqliteTable("crm_task_projects", {
+	id: text("id").primaryKey(),
+	userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	name: text("name").notNull(),
+	color: text("color").notNull(),
+	sections: text("sections").notNull().default("[]"),
+	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
+
+export const crmTaskEvents = sqliteTable(
+	"crm_task_events",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		taskId: text("task_id").notNull().references(() => crmTasks.id, { onDelete: "cascade" }),
+		field: text("field").notNull(),
+		oldValue: text("old_value"),
+		newValue: text("new_value"),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_task_events_task_idx").on(t.taskId, t.createdAt)],
 );
 
 /** Fork: the sales CRM. Everything belongs to one user; people are the existing contacts. Money is in cents. */

@@ -108,7 +108,7 @@ export function ContactPane({ mailboxId, contact, onBack, onEdit, onDelete }: {
 							{activity.emails.map((mail) => (
 								<li key={mail.id} className="flex gap-2 py-2 text-sm">
 									<span className="text-neutral-400">{mail.direction === "outbound" ? "↗" : "↙"}</span>
-									<span className="min-w-0 flex-1 truncate text-neutral-700">{mail.subject || t("crm.noSubject")}</span>
+									<span data-private className="min-w-0 flex-1 truncate text-neutral-700">{mail.subject || t("crm.noSubject")}</span>
 									<span className="shrink-0 text-xs text-neutral-400">{shortDate(mail.createdAt)}</span>
 								</li>
 							))}

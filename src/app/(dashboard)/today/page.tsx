@@ -106,7 +106,7 @@ export default function TodayPage() {
 								<li key={item.id} className="flex flex-wrap items-center gap-2 py-3">
 									<div className="min-w-0 flex-1 basis-60">
 										<p className="truncate text-sm font-medium text-neutral-900">{item.title}</p>
-										<p className="truncate text-xs text-neutral-500">{item.detail} · {shortDate(item.happenedAt)}</p>
+										<p data-private className="truncate text-xs text-neutral-500">{item.detail} · {shortDate(item.happenedAt)}</p>
 									</div>
 									{(kind === "reply" || kind === "followup") && (
 										<>
