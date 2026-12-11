@@ -145,17 +145,17 @@ export default function CrmPage() {
 	return (
 		<div className="flex gap-3 p-2 lg:h-[calc(100dvh-5rem)] lg:p-3">
 			<div className="flex min-w-0 flex-1 flex-col gap-3">
-				<div className="flex flex-wrap items-end justify-between gap-3 px-1">
+				<div className="flex items-center justify-between gap-3 px-1 sm:items-end">
 					<div>
 						<h1 className="text-2xl font-semibold text-neutral-900">CRM</h1>
-						<p className="text-sm text-neutral-500">{t("crm.subtitle")}</p>
+						<p className="hidden text-sm text-neutral-500 sm:block">{t("crm.subtitle")}</p>
 					</div>
 					<button type="button" onClick={() => setAdding("")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-500" title="N"><Plus size={16} />{t("crm.newDeal")}</button>
 				</div>
 
-				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
+				<div className="flex shrink-0 snap-x gap-2 overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-4 sm:overflow-visible 2xl:grid-cols-8">
 					{indicators.map((item) => (
-						<button key={item.key} type="button" aria-pressed={indicator === item.key} onClick={() => setIndicator(indicator === item.key ? "" : item.key)} className={`rounded-xl border bg-white px-3 py-2 text-left ${indicator === item.key ? "border-blue-500 bg-blue-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
+						<button key={item.key} type="button" aria-pressed={indicator === item.key} onClick={() => setIndicator(indicator === item.key ? "" : item.key)} className={`w-36 shrink-0 snap-start rounded-xl border bg-white px-3 py-2 text-left sm:w-auto ${indicator === item.key ? "border-blue-500 bg-blue-50" : "border-neutral-200 hover:bg-neutral-50"}`}>
 							<span className="block truncate text-xs text-neutral-500">{t(`crm.indicator.${item.key}`)}</span>
 							<span className="block truncate text-lg font-semibold text-neutral-900">{item.value}</span>
 							<span className="block truncate text-[11px] text-neutral-400">{item.extra ?? " "}</span>
@@ -163,16 +163,16 @@ export default function CrmPage() {
 					))}
 				</div>
 
-				<div className="flex flex-wrap items-center gap-2 border-b border-neutral-200">
+				<div className="flex shrink-0 items-center overflow-x-auto whitespace-nowrap border-b border-neutral-200 [scrollbar-width:none] sm:gap-2">
 					{(["pipeline", "list", "companies"] as const).map((name) => (
-						<button key={name} type="button" onClick={() => { setView(name); remember({ view: name }); }} aria-pressed={view === name} className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${view === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600"}`}>{t(`crm.view.${name}`)}</button>
+						<button key={name} type="button" onClick={() => { setView(name); remember({ view: name }); }} aria-pressed={view === name} className={`-mb-px border-b-2 px-2.5 py-2 text-sm font-medium sm:px-3 ${view === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600"}`}>{t(`crm.view.${name}`)}</button>
 					))}
-					<Link href="/contacts" className="px-3 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">{t("crm.contacts")}</Link>
-					<Link href="/tasks" className="px-3 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">{t("tasks.title")}</Link>
+					<Link href="/contacts" className="px-2.5 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900 sm:px-3">{t("crm.contacts")}</Link>
+					<Link href="/tasks" className="px-2.5 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900 sm:px-3">{t("tasks.title")}</Link>
 				</div>
 
 				<div className="flex flex-wrap items-center gap-2">
-					<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("crm.search")} aria-label={t("crm.search")} className={`${control} w-64`} />
+					<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("crm.search")} aria-label={t("crm.search")} className={`${control} w-full sm:w-64`} />
 					{view !== "companies" && (
 						<>
 							{board && <select className={control} value={board.pipelineId} aria-label="Pipeline" onChange={(event) => { setPipeline(event.target.value); setSelected(null); remember({ pipeline: event.target.value }); }}>{board.pipelines.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
