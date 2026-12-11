@@ -138,7 +138,7 @@ export default function MeetingPage() {
 	const view = readSummary(call?.summary ?? "");
 	const action = "inline-flex h-10 items-center gap-2 rounded-xl border border-neutral-200 px-4 text-sm font-semibold text-neutral-800 hover:bg-neutral-50";
 	const menuItem = "block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-50 disabled:opacity-40";
-	const small = "rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40";
+	const small = "rounded-lg border border-neutral-200 px-2 py-1.5 sm:px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40";
 	const prose = "space-y-2 text-sm leading-6 text-neutral-700 [&_li]:ml-5 [&_li]:list-disc [&_strong]:font-semibold";
 	// Written from what participants said: no links or images are made clickable.
 	const markdown = (text: string) => <ReactMarkdown disallowedElements={["a", "img"]} unwrapDisallowed>{text}</ReactMarkdown>;
@@ -224,15 +224,15 @@ export default function MeetingPage() {
 								</ul>
 							</section>
 
-							<div role="tablist" className="flex gap-1 overflow-x-auto border-b border-neutral-200 sm:flex-wrap">
+							<div role="tablist" className="grid grid-cols-4 border-b border-neutral-200 sm:flex sm:flex-wrap sm:gap-1">
 								{([["summary", FileText], ["transcript", List], ["tasks", CheckSquare2], ["participants", UsersRound]] as const).map(([name, Icon]) => (
-									<button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 sm:px-4 text-sm font-medium ${tab === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600 hover:text-neutral-900"}`}>
+									<button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`-mb-px flex min-w-0 flex-col items-center gap-1 border-b-2 py-2 text-[11px] font-medium sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-sm ${tab === name ? "border-blue-600 text-blue-600" : "border-transparent text-neutral-600 hover:text-neutral-900"}`}>
 										<Icon size={16} />{t(name === "summary" ? "meetings.summary" : name === "transcript" ? "meetings.transcript" : name === "tasks" ? "meetings.tasks" : "meetings.participants")}
 									</button>
 								))}
 							</div>
 							{call.endedAt && (
-								<div className="flex flex-wrap justify-end gap-2">
+								<div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 sm:flex sm:justify-end sm:gap-2">
 									<button type="button" className={small} disabled={!call.summary && !call.transcript?.length} onClick={() => void exportPdf(call, false)}>PDF</button>
 									<button type="button" className={small} disabled={!call.transcript?.length} onClick={() => void exportPdf(call, true)}>{t("meetings.pdfWithTranscript")}</button>
 									<button type="button" className={small} disabled={!!rewriting || !call.transcript?.length} onClick={() => void rewrite(call.id)}>{rewriting === call.id ? t("meetings.rewriting") : t("meetings.rewrite")}</button>
