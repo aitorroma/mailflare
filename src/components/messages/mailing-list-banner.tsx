@@ -13,10 +13,13 @@ import { MessageUnsubscribeButton } from "./unsubscribe-button";
 export function MailingListBanner({ messageId, onDismiss }: { messageId: string; onDismiss: () => void }) {
 	const { t } = useLanguage();
 	return (
-		<div className="mx-4 mb-3 flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-700 sm:mx-0 sm:ml-[var(--reader-indent,30px)]">
+		<div className="mx-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap rounded-lg border border-neutral-200 bg-neutral-100 px-4 py-2.5 text-sm text-neutral-700 sm:mx-0 sm:ml-[var(--reader-indent,30px)]">
 			<Mail className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
 			<span className="min-w-0 flex-1">{t("message.mailingListNotice")}</span>
-			<MessageUnsubscribeButton messageId={messageId} variant="row" />
+			{/* Fork: on a phone the button goes under the text, which otherwise got a column one word wide. */}
+			<div className="order-last w-full pl-7 sm:order-none sm:w-auto sm:pl-0">
+				<MessageUnsubscribeButton messageId={messageId} variant="row" />
+			</div>
 			<Button
 				type="button"
 				aria-label={t("navigation.close")}
