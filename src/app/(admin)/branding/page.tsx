@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BRANDING_ICON_ACCEPT, saveBranding } from "./utils";
+import { LoginBackground } from "./login-background";
 
 export default function BrandingPage() {
 	const { t } = useLanguage();
@@ -116,6 +117,7 @@ export default function BrandingPage() {
 					</form>
 				</CardContent>
 			</Card>
+			<LoginBackground />
 		</div>
 	);
 }

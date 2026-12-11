@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/branding/manifest";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
@@ -37,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 		icons: { icon: "/api/branding/icon", apple: "/apple-touch-icon.png" },
 		appleWebApp: {
 			capable: true,
-			title: appName,
+			title: APP_NAME,
 			statusBarStyle: "default",
 		},
 		robots: {

@@ -1,20 +1,12 @@
 import type { MetadataRoute } from "next";
+import { appManifest } from "@/lib/branding/manifest";
+import { getBranding } from "@/lib/branding/service";
+import { getEnvAsync } from "@/lib/cloudflare";
 
-export default function manifest(): MetadataRoute.Manifest {
-	return {
-		name: "Mailflare",
-		short_name: "Mailflare",
-		description: "Email, anywhere.",
-		id: "/",
-		scope: "/",
-		start_url: "/inbox",
-		display: "standalone",
-		background_color: "#ffffff",
-		theme_color: "#f6f8fc",
-		icons: [
-			{ src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-			{ src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-			{ src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-		],
-	};
+export const dynamic = "force-dynamic";
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+	// If the branding cannot be read, the packaged icons still make the app installable.
+	const custom = await getEnvAsync().then(getBranding).then((branding) => branding.hasCustomIcon).catch(() => false);
+	return appManifest(custom);
 }

@@ -729,6 +729,35 @@
       "statements": [
         "ALTER TABLE `crm_tasks` ADD `message_id` varchar(191);"
       ]
+    },
+    {
+      "name": "0052_fork_sales_agent.sql",
+      "statements": [
+        "CREATE TABLE `sales_settings` (\n\t`user_id` varchar(191) PRIMARY KEY NOT NULL,\n\t`mailbox_id` varchar(191) NOT NULL,\n\t`enabled` integer DEFAULT 0 NOT NULL,\n\t`drafts` integer DEFAULT 1 NOT NULL,\n\t`wait_days` integer DEFAULT 4 NOT NULL,\n\t`ignored_domains` varchar(2000) DEFAULT '' NOT NULL,\n\t`last_run_day` text,\n\t`updated_at` bigint NOT NULL,\n\tCONSTRAINT `sales_settings_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `sales_settings_mailbox_id_fk` FOREIGN KEY (`mailbox_id`) REFERENCES `mailboxes`(`id`) ON DELETE cascade\n);",
+        "CREATE TABLE `sales_suggestions` (\n\t`id` varchar(512) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`kind` text NOT NULL,\n\t`title` text NOT NULL,\n\t`detail` varchar(1000) DEFAULT '' NOT NULL,\n\t`ref` varchar(512) DEFAULT '' NOT NULL,\n\t`draft_id` text,\n\t`status` varchar(16) DEFAULT 'open' NOT NULL,\n\t`happened_at` bigint NOT NULL,\n\tCONSTRAINT `sales_suggestions_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `sales_suggestions_user_idx` ON `sales_suggestions` (`user_id`,`status`);"
+      ]
+    },
+    {
+      "name": "0053_fork_proposal_rooms.sql",
+      "statements": [
+        "CREATE TABLE `crm_rooms` (\n\t`id` varchar(191) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`opportunity_id` varchar(191) NOT NULL,\n\t`token` varchar(191) NOT NULL,\n\t`title` text NOT NULL,\n\t`message` varchar(4000) DEFAULT '' NOT NULL,\n\t`files` varchar(4000) DEFAULT '[]' NOT NULL,\n\t`call_on_open` integer DEFAULT 1 NOT NULL,\n\t`stage_on_open` text,\n\t`stage_on_accept` text,\n\t`status` varchar(16) DEFAULT 'open' NOT NULL,\n\t`accepted_by` text,\n\t`expires_at` bigint,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_rooms_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_rooms_opportunity_id_fk` FOREIGN KEY (`opportunity_id`) REFERENCES `crm_opportunities`(`id`) ON DELETE cascade\n);",
+        "CREATE UNIQUE INDEX `crm_rooms_token_idx` ON `crm_rooms` (`token`);",
+        "CREATE INDEX `crm_rooms_deal_idx` ON `crm_rooms` (`user_id`,`opportunity_id`);",
+        "CREATE TABLE `crm_room_events` (\n\t`id` varchar(191) PRIMARY KEY NOT NULL,\n\t`room_id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`kind` text NOT NULL,\n\t`file_id` varchar(191) DEFAULT '' NOT NULL,\n\t`visitor` varchar(64) DEFAULT '' NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_room_events_room_id_fk` FOREIGN KEY (`room_id`) REFERENCES `crm_rooms`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_room_events_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_room_events_room_idx` ON `crm_room_events` (`room_id`,`created_at`);"
+      ]
+    },
+    {
+      "name": "0054_fork_sequences.sql",
+      "statements": [
+        "CREATE TABLE `crm_segments` (\n\t`id` varchar(512) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`name` text NOT NULL,\n\t`rules` varchar(4000) DEFAULT '{}' NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_segments_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE TABLE `crm_sequences` (\n\t`id` varchar(512) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`mailbox_id` varchar(191) NOT NULL,\n\t`name` text NOT NULL,\n\t`steps` varchar(16000) DEFAULT '[]' NOT NULL,\n\t`status` varchar(16) DEFAULT 'draft' NOT NULL,\n\t`daily_limit` integer DEFAULT 20 NOT NULL,\n\t`base_url` varchar(300) DEFAULT '' NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_sequences_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_sequences_mailbox_id_fk` FOREIGN KEY (`mailbox_id`) REFERENCES `mailboxes`(`id`) ON DELETE cascade\n);",
+        "CREATE TABLE `crm_enrollments` (\n\t`id` varchar(512) PRIMARY KEY NOT NULL,\n\t`sequence_id` varchar(191) NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`email` text NOT NULL,\n\t`name` varchar(200) DEFAULT '' NOT NULL,\n\t`company` varchar(200) DEFAULT '' NOT NULL,\n\t`step` integer DEFAULT 0 NOT NULL,\n\t`status` varchar(16) DEFAULT 'active' NOT NULL,\n\t`next_at` bigint NOT NULL,\n\t`sent_at` bigint,\n\t`token` varchar(191) NOT NULL,\n\t`message_id` text,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_enrollments_sequence_id_fk` FOREIGN KEY (`sequence_id`) REFERENCES `crm_sequences`(`id`) ON DELETE cascade,\n\tCONSTRAINT `crm_enrollments_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);",
+        "CREATE INDEX `crm_enrollments_due_idx` ON `crm_enrollments` (`sequence_id`,`status`,`next_at`);",
+        "CREATE UNIQUE INDEX `crm_enrollments_token_idx` ON `crm_enrollments` (`token`);",
+        "CREATE TABLE `crm_unsubscribes` (\n\t`id` varchar(512) PRIMARY KEY NOT NULL,\n\t`user_id` varchar(191) NOT NULL,\n\t`email` text NOT NULL,\n\t`created_at` bigint NOT NULL,\n\tCONSTRAINT `crm_unsubscribes_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);"
+      ]
     }
   ]
 }

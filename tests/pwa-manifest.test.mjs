@@ -13,14 +13,14 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 async function loadManifest() {
 	const outfile = join(outDir, "manifest.mjs");
 	await build({
-		entryPoints: [join(root, "src/app/manifest.ts")],
+		entryPoints: [join(root, "src/lib/branding/manifest.ts")],
 		bundle: true,
 		format: "esm",
 		platform: "node",
 		outfile,
 		logLevel: "silent",
 	});
-	return (await import(outfile)).default();
+	return (await import(outfile)).appManifest(false);
 }
 
 test("manifest has a maskable icon entry that exists in public/", async () => {

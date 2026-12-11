@@ -770,6 +770,35 @@
       "statements": [
         "ALTER TABLE \"crm_tasks\" ADD COLUMN \"message_id\" text;"
       ]
+    },
+    {
+      "name": "0052_fork_sales_agent.sql",
+      "statements": [
+        "CREATE TABLE \"sales_settings\" (\n\t\"user_id\" text PRIMARY KEY NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"mailbox_id\" text NOT NULL REFERENCES \"mailboxes\"(\"id\") ON DELETE cascade,\n\t\"enabled\" boolean DEFAULT false NOT NULL,\n\t\"drafts\" boolean DEFAULT true NOT NULL,\n\t\"wait_days\" integer DEFAULT 4 NOT NULL,\n\t\"ignored_domains\" text DEFAULT '' NOT NULL,\n\t\"last_run_day\" text,\n\t\"updated_at\" bigint NOT NULL\n);",
+        "CREATE TABLE \"sales_suggestions\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"kind\" text NOT NULL,\n\t\"title\" text NOT NULL,\n\t\"detail\" text DEFAULT '' NOT NULL,\n\t\"ref\" text DEFAULT '' NOT NULL,\n\t\"draft_id\" text,\n\t\"status\" text DEFAULT 'open' NOT NULL,\n\t\"happened_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"sales_suggestions_user_idx\" ON \"sales_suggestions\" (\"user_id\",\"status\");"
+      ]
+    },
+    {
+      "name": "0053_fork_proposal_rooms.sql",
+      "statements": [
+        "CREATE TABLE \"crm_rooms\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"opportunity_id\" text NOT NULL REFERENCES \"crm_opportunities\"(\"id\") ON DELETE cascade,\n\t\"token\" text NOT NULL,\n\t\"title\" text NOT NULL,\n\t\"message\" text DEFAULT '' NOT NULL,\n\t\"files\" text DEFAULT '[]' NOT NULL,\n\t\"call_on_open\" boolean DEFAULT true NOT NULL,\n\t\"stage_on_open\" text,\n\t\"stage_on_accept\" text,\n\t\"status\" text DEFAULT 'open' NOT NULL,\n\t\"accepted_by\" text,\n\t\"expires_at\" bigint,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE UNIQUE INDEX \"crm_rooms_token_idx\" ON \"crm_rooms\" (\"token\");",
+        "CREATE INDEX \"crm_rooms_deal_idx\" ON \"crm_rooms\" (\"user_id\",\"opportunity_id\");",
+        "CREATE TABLE \"crm_room_events\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"room_id\" text NOT NULL REFERENCES \"crm_rooms\"(\"id\") ON DELETE cascade,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"kind\" text NOT NULL,\n\t\"file_id\" text DEFAULT '' NOT NULL,\n\t\"visitor\" text DEFAULT '' NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_room_events_room_idx\" ON \"crm_room_events\" (\"room_id\",\"created_at\");"
+      ]
+    },
+    {
+      "name": "0054_fork_sequences.sql",
+      "statements": [
+        "CREATE TABLE \"crm_segments\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"name\" text NOT NULL,\n\t\"rules\" text DEFAULT '{}' NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE TABLE \"crm_sequences\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"mailbox_id\" text NOT NULL REFERENCES \"mailboxes\"(\"id\") ON DELETE cascade,\n\t\"name\" text NOT NULL,\n\t\"steps\" text DEFAULT '[]' NOT NULL,\n\t\"status\" text DEFAULT 'draft' NOT NULL,\n\t\"daily_limit\" integer DEFAULT 20 NOT NULL,\n\t\"base_url\" text DEFAULT '' NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE TABLE \"crm_enrollments\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"sequence_id\" text NOT NULL REFERENCES \"crm_sequences\"(\"id\") ON DELETE cascade,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"email\" text NOT NULL,\n\t\"name\" text DEFAULT '' NOT NULL,\n\t\"company\" text DEFAULT '' NOT NULL,\n\t\"step\" integer DEFAULT 0 NOT NULL,\n\t\"status\" text DEFAULT 'active' NOT NULL,\n\t\"next_at\" bigint NOT NULL,\n\t\"sent_at\" bigint,\n\t\"token\" text NOT NULL,\n\t\"message_id\" text,\n\t\"created_at\" bigint NOT NULL\n);",
+        "CREATE INDEX \"crm_enrollments_due_idx\" ON \"crm_enrollments\" (\"sequence_id\",\"status\",\"next_at\");",
+        "CREATE UNIQUE INDEX \"crm_enrollments_token_idx\" ON \"crm_enrollments\" (\"token\");",
+        "CREATE TABLE \"crm_unsubscribes\" (\n\t\"id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" text NOT NULL REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"email\" text NOT NULL,\n\t\"created_at\" bigint NOT NULL\n);"
+      ]
     }
   ]
 }

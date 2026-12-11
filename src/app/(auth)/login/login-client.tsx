@@ -9,7 +9,7 @@ import {
 	startAuthentication,
 	WebAuthnAbortService,
 } from "@simplewebauthn/browser";
-import { KeyRound, Mail, ShieldCheck } from "@/components/icons";
+import { Eye, EyeOff, KeyRound, Mail, ShieldCheck } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   const [methods, setMethods] = useState<string[]>([]);
   const [code, setCode] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const runningRef = useRef(false);
 
   const finish = useCallback((redirect?: string) => {
@@ -263,6 +264,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   return (
     <AuthShell
       icon={Mail}
+      hideHeading={!adding}
       title={adding ? t("auth.addAnother") : t("auth.signIn")}
       description={
         adding
@@ -270,35 +272,37 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
           : t("auth.signInDescription")
       }
     >
-      <form method="post" onSubmit={onSubmit} className="space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="email">{t("auth.email")}</Label>
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
+        <div>
+          <Label htmlFor="email" className="sr-only">{t("auth.email")}</Label>
           <Input
             id="email"
             name="email"
             type="email"
             autoComplete="username webauthn"
+            placeholder={t("auth.email")}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "login-error" : undefined}
+            className="h-12 rounded-b-none rounded-t-md border-0 border-b border-neutral-300 bg-neutral-100 shadow-none"
             required
           />
         </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">{t("auth.password")}</Label>
-            <Link href="/forgot-password" className="text-xs font-medium text-blue-600 hover:underline">
-              {t("auth.forgotPassword")}
-            </Link>
-          </div>
+        <div className="relative">
+          <Label htmlFor="password" className="sr-only">{t("auth.password")}</Label>
           <Input
             id="password"
             name="password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="current-password"
+            placeholder={t("auth.password")}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "login-error" : undefined}
+            className="h-12 rounded-b-none rounded-t-md border-0 border-b border-neutral-300 bg-neutral-100 shadow-none pr-11"
             required
           />
+          <button type="button" onClick={() => setShowPassword((current) => !current)} aria-label={t("auth.showPassword")} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-800">
+            {showPassword ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+          </button>
         </div>
         {error && (
           <p id="login-error" role="alert" className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
@@ -308,7 +312,7 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
         <TurnstileField resetSignal={turnstileReset} />
         <Button
           type="submit"
-          className="h-11 w-full rounded-full px-6 active:scale-[0.98]"
+          className="h-11 w-full rounded-md px-6 uppercase tracking-wide active:scale-[0.98]"
           disabled={loading}
         >
           {loading ? t("auth.signingIn") : t("auth.signIn")}
@@ -317,13 +321,16 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-full"
+          className="h-11 w-full rounded-md"
           disabled={loading}
           onClick={() => void onPasskey()}
         >
           <KeyRound className="h-4 w-4" />
           {t("passkey.signIn")}
         </Button>
+        <p className="text-center">
+          <Link href="/forgot-password" className="text-sm font-medium text-blue-600 hover:underline">{t("auth.forgotPassword")}</Link>
+        </p>
         <details className="text-center">
           <summary className="cursor-pointer list-none text-xs font-medium text-neutral-500 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-800 [&::-webkit-details-marker]:hidden">
             {t("passkey.cantUse")}

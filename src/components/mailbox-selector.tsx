@@ -255,8 +255,8 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 	async function logout() {
 		const switched = await logoutClientSession();
 		setOpen(false);
-		router.replace(switched ? "/inbox" : "/login");
-		router.refresh();
+		// A full load, so nothing from the signed-out account or an older version of the app stays in the tab.
+		window.location.replace(switched ? "/inbox" : "/login");
 	}
 
 	async function signOutAccount(account: BrowserAccount) {

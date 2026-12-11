@@ -1,4 +1,6 @@
 import { runMeetingSync } from "@/lib/meetings/service";
+import { runDailySalesAgents } from "@/lib/sales/agent";
+import { runSequences } from "@/lib/sales/sequences";
 import { runAccountRetention } from "@/lib/accounts/deletion";
 import { runAgentMaintenance } from "@/lib/agent/maintenance";
 import { purgeExpiredAuthRows } from "@/lib/auth/purge";
@@ -32,6 +34,8 @@ export function frequentJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
 	return [
 		{ name: "Agent maintenance", run: () => runAgentMaintenance(env) },
 		{ name: "Meeting transcripts", run: () => runMeetingSync(env, now) },
+		{ name: "Daily sales agent", run: () => runDailySalesAgents(env, now) },
+		{ name: "Mail sequences", run: () => runSequences(env, now), everyFiveMinutes: true },
 		{ name: "Trash retention", run: () => runTrashRetention(env, now) },
 		{ name: "Scheduled domain removals", run: () => runDomainDeletions(env, now) },
 		{ name: "Follow-up reminders", run: () => runFollowUpReminders(env, now) },

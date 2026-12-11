@@ -10,8 +10,9 @@ import { dealValue, type OpportunityDetail, type Stage } from "@/lib/crm/types";
 import { formatEmailAddress } from "@/lib/email/address";
 import { crmFetch, money, shortDate } from "./api";
 import { Field, inputClass } from "./field";
+import { ProposalRooms } from "./rooms";
 
-const TABS = ["details", "activity", "emails", "meetings", "tasks", "notes"] as const;
+const TABS = ["details", "proposal", "activity", "emails", "meetings", "tasks", "notes"] as const;
 const small = "rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40";
 
 /** The side panel of one opportunity. It sits beside the board, which stays usable. */
@@ -184,6 +185,7 @@ export function OpportunityPanel({ id, stages, onClose, onChanged }: { id: strin
 						))}
 					</div>
 				)}
+				{detail && tab === "proposal" && <ProposalRooms opportunityId={id} title={detail.opportunity.title} stages={stages} onChanged={onChanged} />}
 				{tab === "tasks" && <TaskList opportunityId={id} />}
 				{detail && tab === "notes" && (
 					<div className="space-y-3">

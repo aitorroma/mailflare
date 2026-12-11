@@ -13,4 +13,6 @@ export type AuthShellProps = {
 	children: ReactNode;
 	footer?: ReactNode;
 	steps?: AuthShellStep[];
+	/** Keeps the title for screen readers only: the plain sign-in box shows just the logo. */
+	hideHeading?: boolean;
 };

@@ -2153,3 +2153,117 @@ export const crmActivities = sqliteTable(
 	},
 	(t) => [index("crm_activities_opportunity_idx").on(t.opportunityId, t.createdAt)],
 );
+
+/** Fork: the sales agent. It proposes and drafts; it never sends. */
+export const salesSettings = sqliteTable("sales_settings", {
+	userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+	mailboxId: text("mailbox_id").notNull().references(() => mailboxes.id, { onDelete: "cascade" }),
+	enabled: bool("enabled").notNull().default(false),
+	drafts: bool("drafts").notNull().default(true),
+	waitDays: integer("wait_days").notNull().default(4),
+	ignoredDomains: text("ignored_domains").notNull().default(""),
+	lastRunDay: text("last_run_day"),
+	updatedAt: timestamp("updated_at").notNull().$defaultFn(() => new Date()),
+});
+
+export const salesSuggestions = sqliteTable(
+	"sales_suggestions",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		kind: text("kind", { enum: ["reply", "followup", "company", "stalled"] }).notNull(),
+		title: text("title").notNull(),
+		detail: text("detail").notNull().default(""),
+		ref: text("ref").notNull().default(""),
+		draftId: text("draft_id"),
+		status: text("status", { enum: ["open", "done", "dismissed"] }).notNull().default("open"),
+		happenedAt: timestamp("happened_at").notNull(),
+	},
+	(t) => [index("sales_suggestions_user_idx").on(t.userId, t.status)],
+);
+
+/** Fork: a proposal page for one opportunity, shared by link, and what its visitors did. */
+export const crmRooms = sqliteTable(
+	"crm_rooms",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		opportunityId: text("opportunity_id").notNull().references(() => crmOpportunities.id, { onDelete: "cascade" }),
+		token: text("token").notNull(),
+		title: text("title").notNull(),
+		message: text("message").notNull().default(""),
+		/** Drive file ids, as JSON. */
+		files: text("files").notNull().default("[]"),
+		callOnOpen: bool("call_on_open").notNull().default(true),
+		stageOnOpen: text("stage_on_open"),
+		stageOnAccept: text("stage_on_accept"),
+		status: text("status", { enum: ["open", "accepted", "closed"] }).notNull().default("open"),
+		acceptedBy: text("accepted_by"),
+		expiresAt: timestamp("expires_at"),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [uniqueIndex("crm_rooms_token_idx").on(t.token), index("crm_rooms_deal_idx").on(t.userId, t.opportunityId)],
+);
+
+export const crmRoomEvents = sqliteTable(
+	"crm_room_events",
+	{
+		id: text("id").primaryKey(),
+		roomId: text("room_id").notNull().references(() => crmRooms.id, { onDelete: "cascade" }),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		kind: text("kind", { enum: ["view", "file", "download", "accept"] }).notNull(),
+		fileId: text("file_id").notNull().default(""),
+		visitor: text("visitor").notNull().default(""),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_room_events_room_idx").on(t.roomId, t.createdAt)],
+);
+
+/** Fork: saved groups of contacts, and mail sequences that send one step at a time until the person answers. */
+export const crmSegments = sqliteTable("crm_segments", {
+	id: text("id").primaryKey(),
+	userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	name: text("name").notNull(),
+	rules: text("rules").notNull().default("{}"),
+	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
+
+export const crmSequences = sqliteTable("crm_sequences", {
+	id: text("id").primaryKey(),
+	userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	mailboxId: text("mailbox_id").notNull().references(() => mailboxes.id, { onDelete: "cascade" }),
+	name: text("name").notNull(),
+	steps: text("steps").notNull().default("[]"),
+	status: text("status", { enum: ["draft", "active", "paused"] }).notNull().default("draft"),
+	dailyLimit: integer("daily_limit").notNull().default(20),
+	/** Where the app is reached, for the unsubscribe link; set when the sequence is switched on. */
+	baseUrl: text("base_url").notNull().default(""),
+	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
+
+export const crmEnrollments = sqliteTable(
+	"crm_enrollments",
+	{
+		id: text("id").primaryKey(),
+		sequenceId: text("sequence_id").notNull().references(() => crmSequences.id, { onDelete: "cascade" }),
+		userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+		email: text("email").notNull(),
+		name: text("name").notNull().default(""),
+		company: text("company").notNull().default(""),
+		step: integer("step").notNull().default(0),
+		status: text("status", { enum: ["active", "done", "replied", "unsubscribed", "failed"] }).notNull().default("active"),
+		nextAt: timestamp("next_at").notNull(),
+		sentAt: timestamp("sent_at"),
+		token: text("token").notNull(),
+		messageId: text("message_id"),
+		createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+	},
+	(t) => [index("crm_enrollments_due_idx").on(t.sequenceId, t.status, t.nextAt), uniqueIndex("crm_enrollments_token_idx").on(t.token)],
+);
+
+export const crmUnsubscribes = sqliteTable("crm_unsubscribes", {
+	id: text("id").primaryKey(),
+	userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+	email: text("email").notNull(),
+	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});
