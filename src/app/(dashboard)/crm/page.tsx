@@ -178,7 +178,7 @@ export default function CrmPage() {
 							{board && <select className={control} value={board.pipelineId} aria-label="Pipeline" onChange={(event) => { setPipeline(event.target.value); setSelected(null); remember({ pipeline: event.target.value }); }}>{board.pipelines.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>}
 							{tags.length > 0 && <select className={control} value={tag} aria-label={t("crm.tags")} onChange={(event) => setTag(event.target.value)}><option value="">{t("crm.allTags")}</option>{tags.map((item) => <option key={item}>{item}</option>)}</select>}
 							<label className="flex items-center gap-2 text-sm text-neutral-600"><input type="checkbox" className="accent-blue-600" checked={closed} onChange={(event) => { setClosed(event.target.checked); remember({ closed: event.target.checked }); }} />{t("crm.showClosed")}</label>
-							<button type="button" className={`${control} ml-auto inline-flex items-center gap-2`} aria-expanded={editing} onClick={() => setEditing(!editing)}><Settings size={15} />{t("crm.editStages")}</button>
+							<button type="button" className={`${control} ml-auto inline-flex items-center gap-2`} aria-expanded={editing} aria-label={t("crm.editStages")} onClick={() => setEditing(!editing)}><Settings size={15} /><span className="hidden sm:inline">{t("crm.editStages")}</span></button>
 						</>
 					)}
 				</div>

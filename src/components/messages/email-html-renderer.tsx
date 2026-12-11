@@ -75,8 +75,25 @@ export function EmailHtmlRenderer({ html, className, dense = false, preserveLead
 			} catch { /* Ignore malformed fragments. */ }
 		};
 		root.addEventListener("click", navigate);
-		return () => root.removeEventListener("click", navigate);
-	}, [html, allowRemote, preserveLeadingQuote, quoteToggleLabel]);
+		// Fork: on a phone, mail designed for a wide screen is shrunk to fit rather than cut off at the side.
+		const box = host.current;
+		const mail = root.querySelector<HTMLElement>(prepared.rootTag);
+		let width = 0;
+		const fit = () => {
+			if (!mail || dense) return;
+			width = box.clientWidth;
+			mail.style.zoom = "";
+			const wide = box.scrollWidth;
+			// Below 0.4 nothing could be read, so very wide mail keeps its sideways scroll.
+			if (window.innerWidth < 768 && width && wide > width + 1) mail.style.zoom = String(Math.max(0.4, width / wide));
+		};
+		fit();
+		// Images give the mail its real width only once they arrive; their load events do not bubble.
+		root.addEventListener("load", fit, true);
+		const resized = new ResizeObserver(() => { if (box.clientWidth !== width) fit(); });
+		resized.observe(box);
+		return () => { root.removeEventListener("click", navigate); root.removeEventListener("load", fit, true); resized.disconnect(); };
+	}, [html, allowRemote, preserveLeadingQuote, quoteToggleLabel, dense]);
 	return <div className={`min-w-0 max-w-full ${className ?? ""}`}>
 		{hasRemote && !allowRemote && <div className="mb-2 flex justify-end">
 			<button type="button" aria-pressed={allowRemote} className="rounded px-2 py-1 text-xs text-blue-600 hover:bg-blue-50"

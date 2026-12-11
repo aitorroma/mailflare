@@ -13,8 +13,8 @@ import { authFetch } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
 const STATUS_POLL_MS = 1000;
-/** Fork: screens full of forms and lists, where the phone Compose button would cover them. */
-const NO_COMPOSE_BUTTON = /^\/(crm|today|sequences|tasks|contacts)(\/|$)/;
+/** Fork: the phone Compose button only on mail lists; elsewhere it covered Reply, forms and cards. */
+const MAIL_LIST = /^\/((inbox|sent|drafts|archived|starred|snoozed|spam|trash|scheduled|promotions)|(folders|labels)\/[^/]+)\/?$/;
 
 function ComposeNoticeToast({ notice }: { notice: ComposeNotice }) {
 	const [now, setNow] = useState(() => Date.now());
@@ -130,7 +130,7 @@ export function FloatingComposer({ showButton = false }: { showButton?: boolean 
 	const { mobileOpen } = useSidebar();
 	return (
 		<>
-			{showButton && !open && !mobileOpen && !NO_COMPOSE_BUTTON.test(pathname) && (
+			{showButton && !open && !mobileOpen && MAIL_LIST.test(pathname) && (
 				<button
 					type="button"
 					onClick={() => openComposer()}

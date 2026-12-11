@@ -63,19 +63,19 @@ export function ContactPane({ mailboxId, contact, onBack, onEdit, onDelete }: {
 	return (
 		<div className="space-y-5 p-4 sm:p-6">
 			<button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm text-neutral-500 lg:hidden"><ArrowLeft size={15} />{t("contacts.title")}</button>
-			<header className="flex flex-wrap items-center gap-4">
-				<ContactAvatar mailboxId={mailboxId} address={contact.email} name={label === contact.email ? "" : label} hasManagedAvatar={contact.hasAvatar} className="h-16 w-16 text-xl" />
+			<header className="flex items-center gap-3 sm:gap-4">
+				<ContactAvatar mailboxId={mailboxId} address={contact.email} name={label === contact.email ? "" : label} hasManagedAvatar={contact.hasAvatar} className="h-12 w-12 shrink-0 text-lg sm:h-16 sm:w-16 sm:text-xl" />
 				<div className="min-w-0 flex-1">
-					<h2 className="truncate text-2xl font-semibold text-neutral-900">{label}</h2>
-					<button type="button" onClick={() => void navigator.clipboard.writeText(contact.email).then(() => setCopied(true))} title={t("contacts.copy")} className="truncate text-sm text-neutral-500 hover:text-blue-600">{contact.email}{copied ? ` · ${t("contacts.copied")}` : ""}</button>
+					<h2 className="line-clamp-2 break-words text-xl font-semibold text-neutral-900 sm:text-2xl">{label}</h2>
+					<button type="button" onClick={() => void navigator.clipboard.writeText(contact.email).then(() => setCopied(true))} title={t("contacts.copy")} className="max-w-full break-all text-left text-sm text-neutral-500 hover:text-blue-600">{contact.email}{copied ? ` · ${t("contacts.copied")}` : ""}</button>
 					<p className="text-xs text-neutral-400">{domain}{contact.lastSeenAt ? ` · ${t("contact.lastSeen")}: ${shortDate(contact.lastSeenAt)}` : ""}</p>
 					{contact.blocked && <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"><Ban className="h-3 w-3" />{t("contact.blocked")}</span>}
 				</div>
 			</header>
 			<div className="flex flex-wrap gap-2">
 				<button type="button" onClick={() => openComposer({ to: [formatEmailAddress(contact.email, contact.displayName)] })} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-500"><MailSend01 className="h-4 w-4" />{t("crm.write")}</button>
-				<button type="button" onClick={onEdit} className={action}><Edit04 className="h-4 w-4" />{t("contacts.edit")}</button>
-				<button type="button" onClick={onDelete} className={`${action} text-red-600`}><Trash2 className="h-4 w-4" />{t("contacts.delete")}</button>
+				<button type="button" onClick={onEdit} aria-label={t("contacts.edit")} className={action}><Edit04 className="h-4 w-4" /><span className="hidden sm:inline">{t("contacts.edit")}</span></button>
+				<button type="button" onClick={onDelete} aria-label={t("contacts.delete")} className={`${action} text-red-600`}><Trash2 className="h-4 w-4" /><span className="hidden sm:inline">{t("contacts.delete")}</span></button>
 			</div>
 			{details && <ContactImportedDetails details={details} address={contact.email} />}
 			{activity && (

@@ -56,7 +56,7 @@ export default function TodayPage() {
 	return (
 		<div className="mx-auto max-w-4xl space-y-5 p-4 md:p-6">
 			<header className="flex flex-wrap items-center gap-3">
-				<div className="min-w-0 flex-1">
+				<div className="w-full min-w-0 sm:w-auto sm:flex-1">
 					<h1 className="text-2xl font-semibold text-neutral-900">{t("today.title")}</h1>
 					<p className="text-sm text-neutral-500">{t("today.subtitle")}</p>
 				</div>

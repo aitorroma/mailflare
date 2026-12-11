@@ -79,8 +79,8 @@ export function ContactEnrich({ contactId, details, onSaved }: { contactId: stri
 		<section className="space-y-3">
 			{!values && (
 				<div className="flex flex-wrap gap-2">
-					<button type="button" disabled={busy} onClick={() => void suggest()} className="inline-flex h-9 items-center rounded-xl bg-blue-50 px-4 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">✨ {busy ? t("contacts.enrich.reading") : t("contacts.enrich.button")}</button>
-					<button type="button" onClick={() => { setMessage(""); setValues(before); }} className="inline-flex h-9 items-center gap-2 rounded-xl border border-neutral-200 px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50"><Edit04 className="h-4 w-4" />{t("contacts.enrich.manual")}</button>
+					<button type="button" disabled={busy} onClick={() => void suggest()} className="inline-flex h-9 items-center rounded-xl bg-blue-50 px-3 text-sm sm:px-4 font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">✨ {busy ? t("contacts.enrich.reading") : t("contacts.enrich.button")}</button>
+					<button type="button" onClick={() => { setMessage(""); setValues(before); }} className="inline-flex h-9 items-center gap-2 rounded-xl border border-neutral-200 px-3 text-sm font-medium text-neutral-700 sm:px-4 hover:bg-neutral-50"><Edit04 className="h-4 w-4" />{t("contacts.enrich.manual")}</button>
 				</div>
 			)}
 			{message && <p role="status" className="text-sm text-neutral-600">{message}</p>}

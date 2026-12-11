@@ -79,7 +79,7 @@ export function OpportunityPanel({ id, stages, onClose, onChanged }: { id: strin
 		<aside aria-label={deal?.title ?? "CRM"} className={`fixed inset-0 z-40 flex flex-col overflow-hidden bg-white lg:static lg:z-auto lg:shrink-0 lg:rounded-2xl lg:border lg:border-neutral-200 ${wide ? "lg:w-[40rem]" : "lg:w-[26rem]"}`}>
 			<header className="flex items-start gap-3 p-4 pb-2">
 				<div className="min-w-0 flex-1">
-					<h2 className="truncate text-lg font-semibold text-neutral-900">{deal?.title ?? "…"}</h2>
+					<h2 className="line-clamp-2 break-words text-lg font-semibold text-neutral-900">{deal?.title ?? "…"}</h2>
 					<p className="truncate text-sm text-neutral-500">{detail?.company?.name ?? t("crm.noCompany")}</p>
 					<p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
 						{stage && <span className="rounded-full px-2 py-0.5 font-semibold text-neutral-800" style={{ backgroundColor: `${stage.color}30` }}>{stage.name} · {stage.probability}%</span>}
