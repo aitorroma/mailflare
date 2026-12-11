@@ -2267,3 +2267,12 @@ export const crmUnsubscribes = sqliteTable("crm_unsubscribes", {
 	email: text("email").notNull(),
 	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
 });
+
+/** Fork: each user's PerfexCRM; the token is kept encrypted. */
+export const perfexConnections = sqliteTable("perfex_connections", {
+	userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+	url: text("url").notNull(),
+	token: text("token").notNull(),
+	importedAt: timestamp("imported_at"),
+	createdAt: timestamp("created_at").notNull().$defaultFn(() => new Date()),
+});

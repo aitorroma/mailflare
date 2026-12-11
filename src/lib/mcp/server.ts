@@ -17,6 +17,7 @@ import type { McpPrincipal } from "./types";
 import { registerAdminMcpTools } from "./admin-tools";
 import { registerMeetingMcpTools } from "./meeting-tools";
 import { registerCrmMcpTools } from "./crm-tools";
+import { registerPerfexMcpTools } from "./perfex-tools";
 import { CALENDAR_TOOL_NAMES, calendarToolDescriptions, calendarToolSchemas, calendarToolScope, runCalendarTool } from "@/lib/calendar/tools";
 
 const scopeByTool: Record<EmailToolName, string> = {
@@ -54,6 +55,7 @@ export function createMailflareMcpHandler(env: CloudflareEnv, principal: McpPrin
 		}
 		registerMeetingMcpTools(server, env, principal, baseUrl);
 		registerCrmMcpTools(server, env, principal);
+		registerPerfexMcpTools(server, env, principal);
 		server.registerTool("list_mailboxes", { description: "List mailboxes allowed for this key", inputSchema: z.object({}) }, async () => {
 			if (!principal.scopes.includes("mcp:read")) return output({ error: "Permission denied" }, true);
 			const accessible = await listAccessibleMailboxes(getDb(env), principal.user);

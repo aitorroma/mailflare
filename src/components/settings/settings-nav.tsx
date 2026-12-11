@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { matchesPageSearch } from "@/components/admin-search-utils";
-import { Bot, Download, Inbox, KeyRound, LockKeyhole, Mail, Palette, Route, Search, ShieldCheck, Upload, UserRound } from "@/components/icons";
+import { Bot, Building2, Download, Inbox, KeyRound, LockKeyhole, Mail, Palette, Route, Search, ShieldCheck, Upload, UserRound } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Input } from "@/design-system";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -17,6 +17,7 @@ const ICONS: Record<string, typeof Search> = {
 	"/settings/api-keys": KeyRound,
 	"/settings/app-passwords": LockKeyhole,
 	"/settings/mcp-credentials": Bot,
+	"/settings/perfex": Building2,
 	"/settings/rules": Route,
 	"/settings/mailboxes": Mail,
 	"/settings/import": Upload,

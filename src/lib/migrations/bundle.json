@@ -1224,6 +1224,12 @@
         "CREATE UNIQUE INDEX `crm_enrollments_token_idx` ON `crm_enrollments` (`token`);",
         "CREATE TABLE `crm_unsubscribes` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`user_id` text NOT NULL REFERENCES `users`(`id`) ON DELETE cascade,\n\t`email` text NOT NULL,\n\t`created_at` integer NOT NULL\n);"
       ]
+    },
+    {
+      "name": "0131_fork_perfex.sql",
+      "statements": [
+        "CREATE TABLE `perfex_connections` (\n\t`user_id` text PRIMARY KEY NOT NULL REFERENCES `users`(`id`) ON DELETE cascade,\n\t`url` text NOT NULL,\n\t`token` text NOT NULL,\n\t`imported_at` integer,\n\t`created_at` integer NOT NULL\n);"
+      ]
     }
   ]
 }

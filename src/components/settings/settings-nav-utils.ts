@@ -40,6 +40,11 @@ export const settingsNavSections: SettingsNavSection[] = [
 				labelKey: "settings.nav.mcpCredentials",
 			},
 			{
+				href: "/settings/perfex",
+				searchPrefixes: ["perfex."],
+				labelKey: "settings.nav.perfex",
+			},
+			{
 				href: "/settings/rules",
 				searchPrefixes: ["rules.", "routing."],
 				labelKey: "settings.nav.rules",

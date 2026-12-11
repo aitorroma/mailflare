@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
-import { formatOffset } from "@/lib/meetings/transcript-utils";
+import { formatOffset, groupTranscript } from "@/lib/meetings/transcript-utils";
+import { formatUserDate } from "@/lib/time/utils";
 import type { MeetingCall } from "./utils";
 
 export type PdfLabels = { minutes: string; date: string; duration: string; participants: string; transcript: string };
@@ -171,7 +172,7 @@ export async function buildMinutesPdf(input: { title: string; date: string; bran
 		heading(input.labels.transcript);
 		const colours = new Map<string, RGB>();
 		let previous = "";
-		for (const line of input.call.transcript) {
+		for (const line of groupTranscript(input.call.transcript)) {
 			if (!colours.has(line.speaker)) colours.set(line.speaker, SPEAKERS[colours.size % SPEAKERS.length]);
 			const rows = wrap(regular, line.text, 9.8, BODY - 62);
 			const changed = line.speaker !== previous;
@@ -184,7 +185,7 @@ export async function buildMinutesPdf(input: { title: string; date: string; bran
 			rows.forEach((row, index) => {
 				room(15);
 				y -= 14;
-				if (index === 0) text(formatOffset(line.ms), MARGIN, y, 8, regular, MUTED);
+				if (index === 0) text(line.at ? formatUserDate(new Date(line.at), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : formatOffset(line.ms), MARGIN, y, 8, regular, MUTED);
 				text(row, MARGIN + 62, y, 9.8);
 			});
 			y -= 3;

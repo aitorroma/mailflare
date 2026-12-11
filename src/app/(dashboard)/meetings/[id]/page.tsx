@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useBranding } from "@/components/branding-provider";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { formatOffset } from "@/lib/meetings/transcript-utils";
+import { formatOffset, groupTranscript } from "@/lib/meetings/transcript-utils";
 import { formatUserDate } from "@/lib/time/utils";
 import { copyInvite, meetingRequest, type MeetingCall, type MeetingDetail, MEETINGS_KEY, minutes } from "../utils";
 import StatusBadge from "../status-badge";
@@ -282,8 +282,8 @@ export default function MeetingPage() {
 									{call.transcript === null && note(t("meetings.pending"))}
 									{call.transcript?.length === 0 && note(t("meetings.noSpeech"))}
 									<div className="space-y-1.5 text-sm text-neutral-700">
-										{call.transcript?.map((line, index) => (
-											<p key={index}><span className="mr-2 text-xs tabular-nums text-neutral-400">{formatOffset(line.ms)}</span><span className="font-medium">{line.speaker}:</span> {line.text}</p>
+										{groupTranscript(call.transcript ?? []).map((line, index) => (
+											<p key={index}><span className="mr-2 text-xs tabular-nums text-neutral-400">{line.at ? formatUserDate(new Date(line.at), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : formatOffset(line.ms)}</span><span className="font-medium">{line.speaker}:</span> {line.text}</p>
 										))}
 									</div>
 								</div>

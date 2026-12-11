@@ -1,4 +1,5 @@
-export type TranscriptLine = { ms: number; speaker: string; text: string };
+/** `at` is the time of day (epoch ms), kept only when the provider sends clock times. */
+export type TranscriptLine = { ms: number; speaker: string; text: string; at?: number };
 
 /** Room for a long call while staying under D1's row limit. */
 const MAX_STORED_CHARS = 900_000;
@@ -53,9 +54,22 @@ export function parseTranscript(source: string): TranscriptLine[] {
 	for (const line of lines) {
 		size += line.text.length + line.speaker.length + 32;
 		if (size > MAX_STORED_CHARS) break;
-		kept.push({ ...line, ms: Math.round((line.ms - base) * scale) });
+		kept.push({ ...line, ms: Math.round((line.ms - base) * scale), ...(base ? { at: Math.round(line.ms * scale) } : {}) });
 	}
 	return kept;
+}
+
+/** Joins what one person says in a row; a minute of silence starts a new paragraph. */
+export function groupTranscript(lines: TranscriptLine[]): TranscriptLine[] {
+	const groups: TranscriptLine[] = [];
+	let last = 0;
+	for (const line of lines) {
+		const group = groups[groups.length - 1];
+		if (group && group.speaker === line.speaker && line.ms - last < 60_000) group.text += ` ${line.text}`;
+		else groups.push({ ...line });
+		last = line.ms;
+	}
+	return groups;
 }
 
 export function formatOffset(ms: number): string {

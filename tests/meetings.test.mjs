@@ -19,7 +19,7 @@ await build({
 });
 const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
 const service = await load("service");
-const { parseTranscript, formatOffset } = await load("transcript");
+const { parseTranscript, formatOffset, groupTranscript } = await load("transcript");
 const { SqliteDatabase } = await load("database");
 const { applyMigrations } = await load("migrate");
 
@@ -30,6 +30,8 @@ test("transcripts are read from CSV and JSON", () => {
 	assert.equal(formatOffset(3_725_000), "01:02:05");
 	const clock = parseTranscript('"1796931372.758","p","u","c","Ana","uno"\n"1796931377.258","p","u","c","Ana","dos"');
 	assert.deepEqual(clock.map((line) => line.ms), [0, 4500]);
+	assert.equal(clock[0].at, 1796931372758);
+	assert.deepEqual(groupTranscript([...clock, { ms: 120_000, speaker: "Ana", text: "tres" }]).map((line) => line.text), ["uno dos", "tres"]);
 });
 
 test("a room is created, joined, synced and searched; others cannot read it", async (t) => {

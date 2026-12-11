@@ -27,6 +27,8 @@ import type { McpTemporaryServer } from "./mcp/types";
 import type { AgentChatFile, AgentToolContext } from "./types";
 import { normalizeTimeZone } from "@/lib/time/utils";
 import { CRM_PROMPT, CRM_TOOL_NAMES, crmToolDescriptions, crmToolSchemas, runCrmTool } from "@/lib/crm/tools";
+import { PERFEX_PROMPT, PERFEX_TOOL_NAMES, perfexToolDescriptions, perfexToolSchemas, runPerfexTool } from "@/lib/perfex/tools";
+import { perfexStatus } from "@/lib/perfex/service";
 import { CALENDAR_TOOL_NAMES, calendarToolDescriptions, calendarToolSchemas, runCalendarTool } from "@/lib/calendar/tools";
 
 /** Room for a table of emails; ordinary replies stay short because the prompt asks for it. */
@@ -109,7 +111,13 @@ export async function createAgentChatStream(context: AgentToolContext, text: str
 		description: crmToolDescriptions[name], inputSchema: crmToolSchemas[name],
 		execute: async (input: unknown) => runCrmTool(context.env, context.user.id, name, input),
 	}]));
-	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + CRM_PROMPT + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...tools, ...calendarTools, ...crmTools, get_current_email: currentEmailTool(context, openEmailId), ...templateTools(context), ...readTools(context), ...changeTools(context), ...docsTools(), propose_emails: emailBatchTool(context), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
+	// Offered only to someone who has connected Perfex.
+	const perfex = (await perfexStatus(context.env, context.user.id)).url !== null;
+	const perfexTools = perfex ? Object.fromEntries(PERFEX_TOOL_NAMES.map((name) => [name, {
+		description: perfexToolDescriptions[name], inputSchema: perfexToolSchemas[name],
+		execute: async (input: unknown) => runPerfexTool(context.env, context.user.id, name, input),
+	}])) : {};
+	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + CRM_PROMPT + (perfex ? PERFEX_PROMPT : "") + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...tools, ...calendarTools, ...crmTools, ...perfexTools, get_current_email: currentEmailTool(context, openEmailId), ...templateTools(context), ...readTools(context), ...changeTools(context), ...docsTools(), propose_emails: emailBatchTool(context), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
 	const encoder = new TextEncoder();
 	const id = conversation.id;
 	const stream = new ReadableStream<Uint8Array>({
