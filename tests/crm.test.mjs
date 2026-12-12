@@ -10,13 +10,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-crm-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
-	entryPoints: { service: join(root, "src/lib/crm/service.ts"), tools: join(root, "src/lib/crm/tools.ts"), email: join(root, "src/lib/crm/from-email.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
+	entryPoints: { service: join(root, "src/lib/crm/service.ts"), tools: join(root, "src/lib/crm/tools.ts"), tasksService: join(root, "src/lib/tasks/service.ts"), email: join(root, "src/lib/crm/from-email.ts"), names: join(root, "src/lib/contacts/name-format.ts"), database: join(root, "server/runtime/sqlite-database.ts"), migrate: join(root, "server/runtime/migrate.ts") },
 	outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22",
 	tsconfig: join(root, "tsconfig.json"), external: ["better-sqlite3", "drizzle-orm", "drizzle-orm/*", "cloudflare:*", "nanoid"], logLevel: "silent",
 });
 const load = (name) => import(pathToFileURL(join(outDir, `${name}.mjs`)).href);
 const crm = await load("service");
 const tools = await load("tools");
+const tasksService = await load("tasksService");
 const fromEmail = await load("email");
 const { formatPersonName, contactLabel } = await load("names");
 const { SqliteDatabase } = await load("database");
@@ -81,6 +82,18 @@ test("opportunities move through a pipeline, keep their history and stay with th
 	await assert.rejects(run("me", "crm_update_opportunity", { opportunityId: made.opportunityId, stage: "Inventada" }));
 	await run("me", "crm_create_task", { title: "Enviar propuesta", opportunityId: made.opportunityId });
 	assert.deepEqual((await run("me", "crm_list_tasks", {})).tasks.map((task) => [task.title, task.opportunity]), [["Enviar propuesta", "ToBeIT"]]);
+	// Task manager fields through the same tools: projects, subtasks, statuses, views, history and ownership.
+	const project = await tasksService.saveProject(env, "me", { name: "Web", color: "#2563eb" });
+	const parent = (await run("me", "crm_create_task", { title: "Lanzar web", priority: "p1", projectId: project, dueDate: "2026-01-10", tags: ["#web"] })).taskId;
+	const child = (await run("me", "crm_create_task", { title: "Revisar textos", parentId: parent })).taskId;
+	await run("me", "crm_update_task", { taskId: child, status: "waiting", dueDate: "2026-02-01" });
+	const listed = (await run("me", "crm_list_tasks", { projectId: project })).tasks;
+	assert.deepEqual(listed.map((task) => [task.title, task.priority, task.openSubtasks, task.tags]), [["Lanzar web", "p1", 1, ["web"]], ["Revisar textos", "p3", 0, []]]);
+	assert.deepEqual((await run("me", "crm_list_tasks", { view: "overdue", today: "2026-01-15" })).tasks.map((task) => task.title), ["Lanzar web"]);
+	assert.deepEqual((await run("me", "crm_list_tasks", { parentId: parent })).tasks.map((task) => [task.title, task.status]), [["Revisar textos", "waiting"]]);
+	assert.equal((await run("me", "crm_list_task_projects", {})).projects[0].name, "Web");
+	assert.ok((await run("me", "crm_task_history", { taskId: child })).events.some((event) => event.field === "status" && event.newValue === "waiting"));
+	await assert.rejects(run("you", "crm_update_task", { taskId: child, status: "done" }));
 	await crm.deleteOpportunity(env, "me", made.opportunityId);
 
 	// From an email: an opportunity or a task about its sender, linked back to it.
